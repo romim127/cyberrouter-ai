@@ -1,0 +1,40 @@
+version: "3.9"
+
+services:
+  cyberrouter-gateway:
+    image: ghcr.io/your-org/cyberrouter-ai:latest
+    container_name: cyberrouter-soc
+    working_dir: /app
+    ports:
+      - "8080:8080"
+    environment:
+      - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
+      - DEFAULT_NIGHT_MODEL=meta/llama-3.1-8b-instruct
+      - ESCALATION_MODEL=meta/llama-3.3-70b-instruct
+      - LOG_LEVEL=INFO
+    volumes:
+      - ./config:/app/config
+      - /var/log:/host_logs:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Opcional: Contenedor local NIM para Llama 3.1 8B si tienes GPU >= 12GB VRAM
+  nim-local-8b:
+    image: nvcr.io/nim/meta/llama-3.1-8b-instruct:latest
+    container_name: nim-sentinel-8b
+    environment:
+      - NGC_API_KEY=${NVIDIA_API_KEY}
+    ports:
+      - "8000:8000"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

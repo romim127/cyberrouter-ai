@@ -1,0 +1,15 @@
+/.claude/settings.local.json
+/.claude/cli/
+/.venv/
+.env
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+node_modules/
+/data/knowledge.json
+/data/siem.sqlite3*
+/frontend/dist/
+/frontend/dist-local/
+/frontend/src-tauri/target/
+/frontend/src-tauri/gen/
