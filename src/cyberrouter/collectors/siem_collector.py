@@ -9,6 +9,7 @@ import logging
 import os
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 from ..connectors.siem import SIEMConnector, SIEMEvent, get_available_connectors
 from ..core.registry import ModelRegistry
@@ -32,7 +33,7 @@ class CollectedEvent:
         self.decision = decision
         self.collected_at = collected_at
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source": self.event.source,
             "timestamp": self.event.timestamp,

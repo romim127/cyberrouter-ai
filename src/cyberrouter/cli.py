@@ -12,7 +12,7 @@ from .connectors.siem import get_available_connectors
 from .knowledge.sync import KnowledgeSyncer
 
 
-async def sync_knowledge(args):
+async def sync_knowledge(args: argparse.Namespace) -> None:
     syncer = KnowledgeSyncer(store_path=args.store)
     if syncer.store_path.exists():
         syncer.load()
@@ -23,7 +23,7 @@ async def sync_knowledge(args):
     print(f"Archivo: {syncer.store_path}")
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(prog="cyberrouter")
     commands = parser.add_subparsers(dest="command", required=True)
     launch = commands.add_parser("run", help="Levantar la app web y el gateway locales")

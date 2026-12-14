@@ -5,10 +5,12 @@ import json
 import platform
 import socket
 import subprocess
+import sys
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from time import perf_counter
-from typing import Literal
+from typing import Any, Literal
 from uuid import uuid4
 
 from .journal import read_journal
@@ -27,17 +29,17 @@ def command(args: list[str]) -> str:
     ).stdout
 
 
-def powershell(script: str):
+def powershell(script: str) -> Any:
     return json.loads(command([
         "powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
         "$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[Text.UTF8Encoding]::new($false); " + script,
     ]))
 
 
-def read_system() -> dict:
+def read_system() -> dict[str, Any]:
     operating_system = platform.system()
-    details = {"os": operating_system, "release": platform.release()}
-    if operating_system == "Windows":
+    details: dict[str, Any] = {"os": operating_system, "release": platform.release()}
+    if sys.platform == "win32":
         import ctypes
 
         uptime = ctypes.windll.kernel32.GetTickCount64
@@ -59,7 +61,7 @@ def read_system() -> dict:
     return details
 
 
-def read_listeners() -> dict:
+def read_listeners() -> dict[str, Any]:
     operating_system = platform.system()
     if operating_system == "Windows":
         output = command(["netstat.exe", "-ano"])
@@ -87,23 +89,23 @@ def read_listeners() -> dict:
     return {"protocol": "TCP", "listeners": rows[:100], "total": len(rows), "internet_exposure": "unverified"}
 
 
-def read_recent_events() -> dict:
+def read_recent_events() -> dict[str, Any]:
     journal = read_journal()
     return {"source": journal["source"], "events": journal["entries"][:5]}
 
 
 class HostStatus:
     def __init__(self) -> None:
-        self.latest: dict[str, dict] = {}
+        self.latest: dict[str, dict[str, Any]] = {}
 
-    async def run(self, readers: tuple[Reader, ...] = READERS) -> dict:
+    async def run(self, readers: tuple[Reader, ...] = READERS) -> dict[str, Any]:
         started = perf_counter()
 
-        async def observe(name, read):
+        async def observe(name: Reader, read: Callable[[], dict[str, Any]]) -> dict[str, Any]:
             start = perf_counter()
             try:
                 data = await asyncio.to_thread(read)
-                result = {"agent": name, "state": "current", "observed_at": now(), "data": data}
+                result: dict[str, Any] = {"agent": name, "state": "current", "observed_at": now(), "data": data}
                 self.latest[name] = result
             except Exception:  # noqa: BLE001 - Each reader can fail independently.
                 previous = self.latest.get(name)

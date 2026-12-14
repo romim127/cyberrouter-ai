@@ -6,9 +6,9 @@ import asyncio
 import json
 import math
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -30,7 +30,7 @@ from .journal import router as journal_router
 
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     interval = float(os.getenv("CYBERROUTER_SIEM_POLL_SECONDS", "0"))
     if not math.isfinite(interval) or (interval != 0 and interval < 5):
         raise ValueError("CYBERROUTER_SIEM_POLL_SECONDS must be 0 or at least 5")
@@ -124,7 +124,7 @@ async def call_upstream_model(
             json=payload,
         )
         resp.raise_for_status()
-        return resp.json()
+        return cast(dict[str, Any], resp.json())
     except httpx.HTTPStatusError as exc:
         status = exc.response.status_code
         raise HTTPException(
@@ -173,12 +173,12 @@ async def stream_upstream(
 # ── Routes ─────────────────────────────────────────────────────────
 
 @app.get("/health")
-async def health():
+async def health() -> dict[str, str | int]:
     return {"status": "healthy", "version": "0.1.0", "models": len(registry.models)}
 
 
 @app.get("/v1/models")
-async def list_models():
+async def list_models() -> dict[str, Any]:
     """OpenAI-compatible /v1/models endpoint."""
     return {
         "object": "list",
@@ -198,11 +198,11 @@ async def list_models():
     }
 
 
-@app.post("/v1/chat/completions")
+@app.post("/v1/chat/completions", response_model=None)
 async def chat_completions(
     request: ChatCompletionRequest,
     authorization: str | None = Header(None),
-):
+) -> JSONResponse | StreamingResponse:
     """Main entry point: route to cascade router, execute primary → maybe escalate."""
     # Extract API key from Authorization header (BYOK)
     api_key = None
@@ -306,7 +306,7 @@ def _requires_escalation(content: str) -> bool:
 # ── Advisor endpoint ───────────────────────────────────────────────
 
 @app.post("/v1/cyberrouter/recommend")
-async def recommend_architecture(request: Request):
+async def recommend_architecture(request: Request) -> dict[str, Any]:
     """Hardware + task → architecture recommendation."""
     from ..advisor.advisor import ArchitectAdvisor
 
@@ -322,7 +322,7 @@ async def recommend_architecture(request: Request):
 
 
 @app.get("/v1/cyberrouter/knowledge/mitre/{technique_id}")
-async def get_mitre_technique(technique_id: str):
+async def get_mitre_technique(technique_id: str) -> dict[str, Any]:
     from ..knowledge.base_knowledge import BaseKnowledge
 
     kb = BaseKnowledge()
@@ -352,7 +352,7 @@ def require_local_siem(request: Request) -> None:
 
 
 @app.post("/v1/cyberrouter/collect")
-async def collect_siem_events(request: Request, batch: CollectRequest):
+async def collect_siem_events(request: Request, batch: CollectRequest) -> JSONResponse:
     """Poll-ea conectores SIEM y enruta cada evento vía cascade router.
 
     Registro de eventos procesados, decisión de routing (modelo primario /
@@ -371,7 +371,7 @@ async def collect_siem_events(request: Request, batch: CollectRequest):
 
 
 @app.get("/v1/cyberrouter/events")
-async def list_collected_events(request: Request, limit: int = 100):
+async def list_collected_events(request: Request, limit: int = 100) -> JSONResponse:
     """Lista los eventos procesados recientes (más nuevos primero)."""
     require_local_siem(request)
     if not 1 <= limit <= 1000:
@@ -392,7 +392,7 @@ class HelpUsAnalysis(BaseModel):
     consent: Literal[True]
 
 
-def help_us_models():
+def help_us_models() -> dict[str, CyberModel]:
     models = {model.nim_id: model for model in registry.routing_models}
     configured = os.getenv("CYBERROUTER_PRIMARY_MODEL")
     if configured and configured not in models:
@@ -401,7 +401,7 @@ def help_us_models():
 
 
 @app.get("/v1/cyberrouter/help-us")
-async def help_us_board(request: Request):
+async def help_us_board(request: Request) -> JSONResponse:
     require_local_siem(request)
     incidents, snapshot = await asyncio.gather(
         asyncio.to_thread(help_us.incident_board, collector.store, 100),
@@ -415,7 +415,7 @@ async def help_us_board(request: Request):
 
 
 @app.post("/v1/cyberrouter/help-us/host-status")
-async def help_us_host_status(request: Request):
+async def help_us_host_status(request: Request) -> JSONResponse:
     require_local_siem(request)
     return JSONResponse(await host_status.run(), headers={"Cache-Control": "no-store"})
 
@@ -427,7 +427,7 @@ class HelpUsTask(BaseModel):
 
 
 @app.post("/v1/cyberrouter/help-us/task")
-async def help_us_task(request: Request, task: HelpUsTask):
+async def help_us_task(request: Request, task: HelpUsTask) -> JSONResponse:
     require_local_siem(request)
     question = task.question.strip()
     if not question:
@@ -477,10 +477,10 @@ async def help_us_task(request: Request, task: HelpUsTask):
 
 
 @app.get("/v1/cyberrouter/help-us/{event_id}/precedents")
-async def help_us_precedents(request: Request, event_id: int):
+async def help_us_precedents(request: Request, event_id: int) -> JSONResponse:
     require_local_siem(request)
 
-    def find():
+    def find() -> list[dict[str, Any]]:
         event = help_us.evidence(collector.store, event_id)
         return help_us.precedents(collector.store, event_id, event)
 
@@ -493,7 +493,7 @@ class HelpUsCheck(BaseModel):
 
 
 @app.get("/v1/cyberrouter/help-us/{event_id}/checks")
-async def list_help_us_checks(request: Request, event_id: int):
+async def list_help_us_checks(request: Request, event_id: int) -> JSONResponse:
     require_local_siem(request)
     store = collector.store
     await asyncio.to_thread(help_us.evidence, store, event_id)
@@ -502,7 +502,7 @@ async def list_help_us_checks(request: Request, event_id: int):
 
 
 @app.post("/v1/cyberrouter/help-us/{event_id}/checks")
-async def run_help_us_check(request: Request, event_id: int, body: HelpUsCheck):
+async def run_help_us_check(request: Request, event_id: int, body: HelpUsCheck) -> JSONResponse:
     require_local_siem(request)
     store = collector.store
     await asyncio.to_thread(help_us.evidence, store, event_id)
@@ -513,7 +513,7 @@ async def run_help_us_check(request: Request, event_id: int, body: HelpUsCheck):
 
 
 @app.post("/v1/cyberrouter/help-us/{event_id}/decision")
-async def help_us_decision(request: Request, event_id: int, body: HelpUsDecision):
+async def help_us_decision(request: Request, event_id: int, body: HelpUsDecision) -> dict[str, Any]:
     require_local_siem(request)
     if not body.note.strip():
         raise HTTPException(422, "Escribí el motivo de la decisión.")
@@ -521,7 +521,7 @@ async def help_us_decision(request: Request, event_id: int, body: HelpUsDecision
 
 
 @app.post("/v1/cyberrouter/help-us/{event_id}/analysis")
-async def help_us_analysis(request: Request, event_id: int, body: HelpUsAnalysis):
+async def help_us_analysis(request: Request, event_id: int, body: HelpUsAnalysis) -> dict[str, str]:
     require_local_siem(request)
     await asyncio.to_thread(help_us.evidence, collector.store, event_id)
     model = help_us_models().get(body.model)

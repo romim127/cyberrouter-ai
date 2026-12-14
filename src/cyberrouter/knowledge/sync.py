@@ -11,6 +11,7 @@ import re
 from collections import Counter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Any
 
 import httpx
 
@@ -31,7 +32,7 @@ class KnowledgeSyncer:
         nvd_api_key: str | None = None,
     ) -> None:
         self.store_path = Path(
-            store_path or os.getenv("CYBERROUTER_KNOWLEDGE_STORE", "./data/knowledge.json")
+            store_path or os.environ.get("CYBERROUTER_KNOWLEDGE_STORE") or "./data/knowledge.json"
         )
         self.nvd_api_key = nvd_api_key or os.getenv("NVD_API_KEY")
         self.documents: dict[str, KnowledgeDocument] = {}
@@ -102,7 +103,7 @@ class KnowledgeSyncer:
         if self.nvd_api_key:
             headers["apiKey"] = self.nvd_api_key
 
-        params = {"pubStartDate": start_str, "pubEndDate": end_str, "startIndex": 0}
+        params: dict[str, str | int] = {"pubStartDate": start_str, "pubEndDate": end_str, "startIndex": 0}
         vulnerabilities = []
         async with httpx.AsyncClient(timeout=120.0) as client:
             while True:
@@ -208,7 +209,7 @@ class KnowledgeSyncer:
         return results
 
     @staticmethod
-    def _estimate_mitre_severity(obj: dict) -> str:
+    def _estimate_mitre_severity(obj: dict[str, Any]) -> str:
         name = obj.get("name", "").lower()
         if any(w in name for w in ["privilege escalation", "credential", "auth"]):
             return "HIGH"
