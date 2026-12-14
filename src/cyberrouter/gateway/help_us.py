@@ -7,7 +7,6 @@ from fastapi import HTTPException
 
 from ..collectors.siem_store import SIEMStore
 
-
 INCIDENT = "(json_extract(payload, '$.severity') IN ('ALERTA', 'CRITICA') OR json_extract(payload, '$.should_escalate') = 1)"
 
 

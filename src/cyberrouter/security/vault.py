@@ -2,15 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
-import base64
 import time
 from pathlib import Path
-from typing import Optional, Dict
 
 try:
-    from cryptography.fernet import Fernet
+    from cryptography.fernet import Fernet, InvalidToken
 except ImportError:
     Fernet = None  # type: ignore
 
@@ -28,15 +27,15 @@ class LocalKeyVault:
     - Cada entrada tiene timestamp y fuente (user / env / default).
     """
 
-    def __init__(self, vault_path: Optional[str | Path] = None) -> None:
+    def __init__(self, vault_path: str | Path | None = None) -> None:
         self.vault_path = Path(vault_path or os.getenv(
             "CYBERROUTER_VAULT_PATH", os.path.expanduser("~/.cyberrouter/vault.json")
         ))
         self.key_path = Path(os.getenv(
             "CYBERROUTER_VAULT_KEY_PATH", os.path.expanduser("~/.cyberrouter/vault.key")
         ))
-        self._fernet: Optional[Fernet] = None
-        self._entries: Dict[str, dict] = {}
+        self._fernet: Fernet | None = None
+        self._entries: dict[str, dict] = {}
         self._loaded = False
 
     def _ensure_fernet(self) -> Fernet:
@@ -64,7 +63,7 @@ class LocalKeyVault:
         os.chmod(self.key_path, 0o600)
         return new_key
 
-    def load(self) -> Dict[str, dict]:
+    def load(self) -> dict[str, dict]:
         self._ensure_fernet()
         if not self.vault_path.exists():
             self._entries = {}
@@ -74,7 +73,7 @@ class LocalKeyVault:
             raw = self.vault_path.read_bytes()
             decrypted = self._fernet.decrypt(raw)
             self._entries = json.loads(decrypted.decode("utf-8"))
-        except Exception:
+        except (InvalidToken, OSError, ValueError):
             # Si falla el descifrado, empezar vacío para no bloquear el sistema
             self._entries = {}
         self._loaded = True
@@ -99,7 +98,7 @@ class LocalKeyVault:
         }
         self.save()
 
-    def get(self, key_id: str) -> Optional[str]:
+    def get(self, key_id: str) -> str | None:
         self.load()
         entry = self._entries.get(key_id)
         if not entry:
@@ -120,7 +119,7 @@ class LocalKeyVault:
 
 
 # Singleton global para el runtime
-_global_vault: Optional[LocalKeyVault] = None
+_global_vault: LocalKeyVault | None = None
 
 
 def get_vault() -> LocalKeyVault:

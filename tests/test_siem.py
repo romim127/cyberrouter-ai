@@ -1,8 +1,9 @@
 """Tests para los conectores SIEM."""
 import json
-import httpx
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+import httpx
 
 from cyberrouter.connectors.siem import (
     SIEMEvent,

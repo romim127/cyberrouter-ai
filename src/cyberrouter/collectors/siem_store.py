@@ -1,9 +1,9 @@
 """Durable local history for SIEM routing decisions."""
 
-from contextlib import closing, contextmanager
 import json
-from pathlib import Path
 import sqlite3
+from contextlib import closing, contextmanager
+from pathlib import Path
 
 
 class SIEMStore:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from functools import lru_cache
+
 from pydantic import BaseModel, Field
 
 TRIAGE_MODEL_ID = "nvidia/nemotron-3.5-bolt-e4b"

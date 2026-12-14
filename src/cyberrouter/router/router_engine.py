@@ -2,16 +2,12 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 from ..core.config import GatewayConfig
 from ..core.registry import ModelRegistry
 from ..core.types import (
     CyberModel,
     EscalationPolicy,
-    RecommendationResult,
     RouteDecision,
-    KnowledgeDocument,
 )
 
 
@@ -32,8 +28,8 @@ class CascadeRouter:
         self,
         task_type: str,
         user_query: str,
-        known_techniques: Optional[List[str]] = None,
-        severity: Optional[str] = None,
+        known_techniques: list[str] | None = None,
+        severity: str | None = None,
     ) -> RouteDecision:
         """Decide qué modelo(s) invocar para este request."""
         # 1. Obtener política por task_type
@@ -63,7 +59,7 @@ class CascadeRouter:
             known_techniques or [],
         )
 
-        escalation_model: Optional[CyberModel] = None
+        escalation_model: CyberModel | None = None
         if requires_escalation and policy.escalation_model_id:
             escalation_model = self.registry.get(policy.escalation_model_id)
 
@@ -77,9 +73,9 @@ class CascadeRouter:
 
     # ── Helpers privados ──────────────────────────────────────────────
 
-    def _get_policy(self, task_type: str) -> Optional[EscalationPolicy]:
+    def _get_policy(self, task_type: str) -> EscalationPolicy | None:
         # Simulación: consultaríamos un store de políticas. Por ahora hardcodeado.
-        policies: Dict[str, EscalationPolicy] = {
+        policies: dict[str, EscalationPolicy] = {
             "log_triage": EscalationPolicy(
                 task_type="log_triage",
                 primary_model_id=self.config.task_models["log_triage"]["primary"],
@@ -108,8 +104,8 @@ class CascadeRouter:
     def _fast_escalation_heuristic(
         query: str,
         threshold: str,
-        severity: Optional[str],
-        known_techniques: List[str],
+        severity: str | None,
+        known_techniques: list[str],
     ) -> bool:
         """Decisión determinista sin llamar al modelo."""
         # Palabras clave fuertes que despiertan escalamiento inmediato
@@ -173,10 +169,8 @@ class CascadeRouter:
         # Chequeo 5: palabras clave fuertes
         for category, words in triggers.items():
             for word in words:
-                if word in query_lower:
-                    # Solo escalamos en categorías sensibles, no ruido
-                    if category in ("escalation", "kill_chain"):
-                        return True
+                if word in query_lower and category in ("escalation", "kill_chain"):
+                    return True
 
         return False
 

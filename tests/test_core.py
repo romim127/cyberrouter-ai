@@ -1,18 +1,12 @@
 """Tests unitarios para CyberRouter AI."""
-import json
-from pathlib import Path
 
-import pytest
 
+from cyberrouter.core.config import get_config
+from cyberrouter.core.registry import ModelRegistry
 from cyberrouter.core.types import (
     CyberModel,
-    EscalationPolicy,
-    KnowledgeDocument,
-    RecommendationResult,
     RouteDecision,
 )
-from cyberrouter.core.registry import ModelRegistry
-from cyberrouter.core.config import get_config
 from cyberrouter.router.router_engine import CascadeRouter
 
 

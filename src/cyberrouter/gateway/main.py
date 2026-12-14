@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager, suppress
 import json
 import math
-from typing import Literal
 import os
-import uuid
-from typing import Any, AsyncGenerator, Dict, List, Optional
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager, suppress
+from typing import Any, Literal
 
 import httpx
 from fastapi import FastAPI, Header, HTTPException, Request
@@ -17,18 +16,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
+from ..collectors.siem_collector import SIEMCollector
 from ..core.config import GatewayConfig, get_config
 from ..core.registry import ModelRegistry
 from ..core.types import (
-    ChatCompletionResponse,
     CyberModel,
-    RouteDecision,
 )
 from ..router.enhanced_router import EnhancedCascadeRouter
-from ..collectors.siem_collector import SIEMCollector
-from .journal import LOCAL_HOSTS, LOCAL_ORIGINS, router as journal_router
 from . import help_us
 from .host_status import READERS, HostStatus, Reader
+from .journal import LOCAL_HOSTS, LOCAL_ORIGINS
+from .journal import router as journal_router
 
 
 @asynccontextmanager
@@ -85,9 +83,9 @@ class ChatMessage(BaseModel):
 
 class ChatCompletionRequest(BaseModel):
     model: str
-    messages: List[ChatMessage]
-    temperature: Optional[float] = 0.1
-    max_tokens: Optional[int] = 512
+    messages: list[ChatMessage]
+    temperature: float | None = 0.1
+    max_tokens: int | None = 512
     stream: bool = False
 
 
@@ -101,11 +99,11 @@ class ProviderConfig(BaseModel):
 
 async def call_upstream_model(
     model: CyberModel,
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     temperature: float,
     max_tokens: int,
     api_key: str,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """Forward request to NVIDIA NIM (or compatible) endpoint."""
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -139,7 +137,7 @@ async def call_upstream_model(
 
 async def stream_upstream(
     model: CyberModel,
-    messages: List[Dict[str, str]],
+    messages: list[dict[str, str]],
     temperature: float,
     max_tokens: int,
     api_key: str,
@@ -203,7 +201,7 @@ async def list_models():
 @app.post("/v1/chat/completions")
 async def chat_completions(
     request: ChatCompletionRequest,
-    authorization: Optional[str] = Header(None),
+    authorization: str | None = Header(None),
 ):
     """Main entry point: route to cascade router, execute primary → maybe escalate."""
     # Extract API key from Authorization header (BYOK)
@@ -337,7 +335,7 @@ async def get_mitre_technique(technique_id: str):
 # ── SIEM collector: flujo continuo de eventos procesados ─────────────
 
 class CollectRequest(BaseModel):
-    sources: Optional[List[str]] = None
+    sources: list[str] | None = None
     limit: int = 100
 
 

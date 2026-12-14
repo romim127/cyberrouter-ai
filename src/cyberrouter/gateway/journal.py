@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-
 router = APIRouter()
 LIMIT = 100
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}

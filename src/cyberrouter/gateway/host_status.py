@@ -1,12 +1,12 @@
 """Read-only observations from the machine running the gateway."""
 
 import asyncio
-from datetime import datetime, timedelta, timezone
 import json
-from pathlib import Path
 import platform
 import socket
 import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from time import perf_counter
 from typing import Literal
 from uuid import uuid4
@@ -105,7 +105,7 @@ class HostStatus:
                 data = await asyncio.to_thread(read)
                 result = {"agent": name, "state": "current", "observed_at": now(), "data": data}
                 self.latest[name] = result
-            except Exception:
+            except Exception:  # noqa: BLE001 - Each reader can fail independently.
                 previous = self.latest.get(name)
                 result = {
                     "agent": name, "state": "stale" if previous else "unavailable",

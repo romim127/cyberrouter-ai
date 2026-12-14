@@ -4,18 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import math
 import os
 import re
 from collections import Counter
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import Dict, List, Optional
 
 import httpx
 
 from ..core.types import KnowledgeDocument
 
+logger = logging.getLogger(__name__)
 
 MITRE_ATTACK_STIX_URL = "https://raw.githubusercontent.com/mitre/cti/master/enterprise-attack/enterprise-attack.json"
 NVD_CVE_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
@@ -26,14 +27,14 @@ class KnowledgeSyncer:
 
     def __init__(
         self,
-        store_path: Optional[str | Path] = None,
-        nvd_api_key: Optional[str] = None,
+        store_path: str | Path | None = None,
+        nvd_api_key: str | None = None,
     ) -> None:
         self.store_path = Path(
             store_path or os.getenv("CYBERROUTER_KNOWLEDGE_STORE", "./data/knowledge.json")
         )
         self.nvd_api_key = nvd_api_key or os.getenv("NVD_API_KEY")
-        self.documents: Dict[str, KnowledgeDocument] = {}
+        self.documents: dict[str, KnowledgeDocument] = {}
 
     # ── MITRE ATT&CK ──────────────────────────────────────────────
 
@@ -44,8 +45,8 @@ class KnowledgeSyncer:
                 self.documents = self._load_store()
                 if self.documents:
                     return len(self.documents)
-            except Exception:
-                pass
+            except (AttributeError, OSError, TypeError, ValueError) as exc:
+                logger.warning("Knowledge cache unavailable (%s); fetching MITRE", type(exc).__name__)
 
         async with httpx.AsyncClient(timeout=120.0) as client:
             resp = await client.get(MITRE_ATTACK_STIX_URL)
@@ -158,18 +159,19 @@ class KnowledgeSyncer:
     def _save_store(self) -> None:
         self.store_path.parent.mkdir(parents=True, exist_ok=True)
         data = {k: v.model_dump() for k, v in self.documents.items()}
-        file = NamedTemporaryFile(
-            mode="w", encoding="utf-8", dir=self.store_path.parent, delete=False
-        )
-        temp_path = Path(file.name)
+        temp_path = None
         try:
-            with file:
+            with NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=self.store_path.parent, delete=False
+            ) as file:
+                temp_path = Path(file.name)
                 json.dump(data, file, indent=2, ensure_ascii=False)
             temp_path.replace(self.store_path)
         finally:
-            temp_path.unlink(missing_ok=True)
+            if temp_path is not None:
+                temp_path.unlink(missing_ok=True)
 
-    def _load_store(self) -> Dict[str, KnowledgeDocument]:
+    def _load_store(self) -> dict[str, KnowledgeDocument]:
         raw = json.loads(self.store_path.read_text(encoding="utf-8"))
         return {k: KnowledgeDocument(**v) for k, v in raw.items()}
 
@@ -177,7 +179,7 @@ class KnowledgeSyncer:
         self.documents = self._load_store()
         return len(self.documents)
 
-    def search(self, query: str, limit: int = 10) -> List[KnowledgeDocument]:
+    def search(self, query: str, limit: int = 10) -> list[KnowledgeDocument]:
         """Rank documents by cosine similarity of sparse term-frequency vectors."""
         query_terms = Counter(re.findall(r"[\w]+(?:[.-][\w]+)*", query.casefold()))
         query_norm = math.sqrt(sum(value * value for value in query_terms.values()))
@@ -195,7 +197,7 @@ class KnowledgeSyncer:
         scored.sort(key=lambda item: item[0], reverse=True)
         return [doc for _, doc in scored[:limit]]
 
-    def lookup(self, query: str) -> List[KnowledgeDocument]:
+    def lookup(self, query: str) -> list[KnowledgeDocument]:
         """Búsqueda simple por texto (en producción sería vectorial)."""
         q = query.lower()
         results = []

@@ -1,14 +1,14 @@
 """Build and serve the local web app alongside the existing gateway."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
-from threading import Thread
 import webbrowser
+from pathlib import Path
+from threading import Thread
 
-from fastapi.staticfiles import StaticFiles
 import uvicorn
+from fastapi.staticfiles import StaticFiles
 
 
 class LocalServer(uvicorn.Server):

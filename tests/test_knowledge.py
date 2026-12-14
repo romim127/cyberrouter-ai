@@ -1,11 +1,12 @@
 """Tests para KnowledgeSyncer."""
 import json
-import httpx
-import pytest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from cyberrouter.knowledge.sync import KnowledgeSyncer, MITRE_ATTACK_STIX_URL
+import httpx
+import pytest
+
+from cyberrouter.knowledge.sync import MITRE_ATTACK_STIX_URL, KnowledgeSyncer
 
 
 @pytest.mark.asyncio
