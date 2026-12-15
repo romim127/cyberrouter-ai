@@ -7,9 +7,9 @@ import hashlib
 import json
 import logging
 import os
-from pathlib import Path
 import sqlite3
-from typing import Dict, List, Optional
+from pathlib import Path
+from typing import Any
 
 from ..connectors.siem import SIEMConnector, SIEMEvent, get_available_connectors
 from ..core.registry import ModelRegistry
@@ -33,7 +33,7 @@ class CollectedEvent:
         self.decision = decision
         self.collected_at = collected_at
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "source": self.event.source,
             "timestamp": self.event.timestamp,
@@ -62,8 +62,8 @@ class SIEMCollector:
         self,
         router: EnhancedCascadeRouter,
         registry: ModelRegistry,
-        connectors: Optional[Dict[str, SIEMConnector]] = None,
-        store_path: Optional[Path] = None,
+        connectors: dict[str, SIEMConnector] | None = None,
+        store_path: Path | None = None,
     ) -> None:
         self.router = router
         self.registry = registry
@@ -74,13 +74,13 @@ class SIEMCollector:
         self._cycle_lock = asyncio.Lock()
 
     async def run_cycle(
-        self, sources: Optional[List[str]] = None, limit: int = 100
-    ) -> List[CollectedEvent]:
+        self, sources: list[str] | None = None, limit: int = 100
+    ) -> list[CollectedEvent]:
         async with self._cycle_lock:
             events = await asyncio.to_thread(self.collect, sources, limit)
             return await self.process(events)
 
-    async def poll(self, interval: float, sources: Optional[List[str]]) -> None:
+    async def poll(self, interval: float, sources: list[str] | None) -> None:
         while True:
             try:
                 await self.run_cycle(sources)
@@ -88,9 +88,9 @@ class SIEMCollector:
                 logger.exception("SIEM collection could not access local storage")
             await asyncio.sleep(interval)
 
-    def collect(self, sources: Optional[List[str]] = None, limit: int = 100) -> List[SIEMEvent]:
+    def collect(self, sources: list[str] | None = None, limit: int = 100) -> list[SIEMEvent]:
         """Lee eventos recientes desde los conectores especificados."""
-        events: List[SIEMEvent] = []
+        events: list[SIEMEvent] = []
         source_names = list(self.connectors) if sources is None else list(dict.fromkeys(sources))
         for source_name in source_names:
             if source_name not in self.connectors:
@@ -98,7 +98,7 @@ class SIEMCollector:
             connector = self.connectors[source_name]
             try:
                 batch = connector.read_events(limit=limit)
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - Isolate failures within the batch.
                 logger.warning("SIEM source %s failed (%s)", source_name, type(exc).__name__)
                 self.store.record_source(source_name, self._now(), None, type(exc).__name__)
             else:
@@ -108,9 +108,9 @@ class SIEMCollector:
         events.sort(key=lambda e: e.timestamp, reverse=True)
         return events[:limit]
 
-    async def process(self, events: List[SIEMEvent]) -> List[CollectedEvent]:
+    async def process(self, events: list[SIEMEvent]) -> list[CollectedEvent]:
         """Procesa eventos via router de cascada y registra en historial."""
-        processed: List[CollectedEvent] = []
+        processed: list[CollectedEvent] = []
         for event in reversed(events):
             key = self._event_key(event)
             if await asyncio.to_thread(self.store.contains, key):
@@ -126,7 +126,7 @@ class SIEMCollector:
                     decision=decision,
                     collected_at=self._now(),
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - Isolate failures within the batch.
                 logger.warning("SIEM routing failed for %s (%s)", event.source, type(exc).__name__)
                 continue
             if await asyncio.to_thread(self.store.save, key, collected.to_dict()):
@@ -158,4 +158,4 @@ class SIEMCollector:
         return datetime.now(timezone.utc).isoformat()
 
 
-__all__ = ["SIEMCollector", "CollectedEvent"]
+__all__ = ["CollectedEvent", "SIEMCollector"]

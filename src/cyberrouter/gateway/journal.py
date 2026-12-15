@@ -4,10 +4,10 @@ import json
 import subprocess
 import sys
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
-
 
 router = APIRouter()
 LIMIT = 100
@@ -20,7 +20,7 @@ LOCAL_ORIGINS = {
 LOCAL_ORIGINS.update({"http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"})
 
 
-def read_journal():
+def read_journal() -> dict[str, Any]:
     if sys.platform == "win32":
         source = "Windows Event Log · System y Application"
         script = (
@@ -75,7 +75,7 @@ def read_journal():
 
 
 @router.get("/v1/cyberrouter/journal")
-def journal(request: Request):
+def journal(request: Request) -> JSONResponse:
     origin = request.headers.get("origin")
     if (
         request.client is None

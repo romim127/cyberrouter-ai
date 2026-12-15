@@ -5,8 +5,7 @@ from fastapi.testclient import TestClient
 
 from cyberrouter.collectors.siem_collector import SIEMCollector
 from cyberrouter.connectors.siem import SuricataConnector
-from cyberrouter.gateway import main
-from cyberrouter.gateway import host_status
+from cyberrouter.gateway import host_status, main
 
 
 def test_senior_delegates_only_supported_local_readers(monkeypatch):

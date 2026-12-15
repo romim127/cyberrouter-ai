@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import json
 import os
+from typing import Any
+
 import httpx
-from typing import Optional, Dict, Any
 
 
 class AlertDispatcher:
@@ -17,7 +17,7 @@ class AlertDispatcher:
         self.slack_webhook = os.getenv("SLACK_WEBHOOK_URL", "")
         self.generic_webhook = os.getenv("CYBERROUTER_ALERT_WEBHOOK", "")
 
-    async def send_telegram(self, severity: str, summary: str, ip: Optional[str] = None) -> bool:
+    async def send_telegram(self, severity: str, summary: str, ip: str | None = None) -> bool:
         if not self.telegram_token or not self.telegram_chat_id:
             return False
         icon = {"CRITICA": "🚨", "ALERTA": "⚠️", "MEDIA": "⚠️", "BAJA": "ℹ️"}.get(severity.upper(), "ℹ️")
@@ -37,10 +37,10 @@ class AlertDispatcher:
                     },
                 )
                 return resp.status_code == 200
-        except Exception:
+        except (httpx.RequestError, httpx.InvalidURL, TypeError, ValueError):
             return False
 
-    async def send_slack(self, severity: str, summary: str, ip: Optional[str] = None) -> bool:
+    async def send_slack(self, severity: str, summary: str, ip: str | None = None) -> bool:
         if not self.slack_webhook:
             return False
         color = {"CRITICA": "#d23f3f", "ALERTA": "#eab308", "MEDIA": "#ca8a04", "BAJA": "#059669"}.get(
@@ -62,44 +62,44 @@ class AlertDispatcher:
                     },
                 )
                 return resp.status_code == 200
-        except Exception:
+        except (httpx.RequestError, httpx.InvalidURL, TypeError, ValueError):
             return False
 
-    async def send_webhook(self, payload: Dict[str, Any]) -> bool:
+    async def send_webhook(self, payload: dict[str, Any]) -> bool:
         if not self.generic_webhook:
             return False
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.post(self.generic_webhook, json=payload)
                 return resp.status_code < 400
-        except Exception:
+        except (httpx.RequestError, httpx.InvalidURL, TypeError, ValueError):
             return False
 
     async def broadcast(
         self,
         severity: str,
         summary: str,
-        ip: Optional[str] = None,
-        extra: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, bool]:
+        ip: str | None = None,
+        extra: dict[str, Any] | None = None,
+    ) -> dict[str, bool]:
         """Envía a todos los canales configurados."""
-        results: Dict[str, bool] = {}
+        results: dict[str, bool] = {}
 
         # Fire-and-forget en paralelo (sin asyncio.gather para no bloquear si uno falla)
         try:
             results["telegram"] = await self.send_telegram(severity, summary, ip)
-        except Exception:
+        except Exception:  # noqa: BLE001 - Isolate each delivery channel.
             results["telegram"] = False
 
         try:
             results["slack"] = await self.send_slack(severity, summary, ip)
-        except Exception:
+        except Exception:  # noqa: BLE001 - Isolate each delivery channel.
             results["slack"] = False
 
         if extra:
             try:
                 results["webhook"] = await self.send_webhook({**extra, "severity": severity, "summary": summary})
-            except Exception:
+            except Exception:  # noqa: BLE001 - Isolate each delivery channel.
                 results["webhook"] = False
 
         return results

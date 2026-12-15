@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 import os
 import ssl
-from collections import deque
-
-import httpx
 from abc import ABC, abstractmethod
+from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any
 from urllib.parse import urlsplit
+
+import httpx
 
 
 @dataclass
@@ -23,15 +23,15 @@ class SIEMEvent:
     timestamp: str       # ISO 8601 UTC
     severity: str        # "BAJA" | "MEDIA" | "ALERTA" | "CRITICA"
     message: str
-    src_ip: Optional[str] = None
-    dst_ip: Optional[str] = None
-    src_port: Optional[int] = None
-    dst_port: Optional[int] = None
-    proto: Optional[str] = None
-    rule_id: Optional[str] = None
-    raw: Dict[str, Any] = field(default_factory=dict)
+    src_ip: str | None = None
+    dst_ip: str | None = None
+    src_port: int | None = None
+    dst_port: int | None = None
+    proto: str | None = None
+    rule_id: str | None = None
+    raw: dict[str, Any] = field(default_factory=dict)
 
-    def to_router_payload(self) -> Dict[str, Any]:
+    def to_router_payload(self) -> dict[str, Any]:
         """Convierte este evento al payload normalizado del gateway."""
         return {
             "source": self.source,
@@ -55,7 +55,7 @@ class SIEMConnector(ABC):
         self.source_name = source_name
 
     @abstractmethod
-    def read_events(self, limit: int = 100, since: Optional[str] = None) -> List[SIEMEvent]:
+    def read_events(self, limit: int = 100, since: str | None = None) -> list[SIEMEvent]:
         """Lee eventos recientes desde la fuente."""
         ...
 
@@ -72,8 +72,8 @@ class SuricataConnector(SIEMConnector):
         self.eve_path = eve_path
         self.strict = strict
 
-    def read_events(self, limit: int = 100, since: Optional[str] = None) -> List[SIEMEvent]:
-        events: List[SIEMEvent] = []
+    def read_events(self, limit: int = 100, since: str | None = None) -> list[SIEMEvent]:
+        events: list[SIEMEvent] = []
         try:
             with open(self.eve_path, "r", encoding="utf-8", errors="replace") as f:
                 # Ir al final y leer las últimas líneas
@@ -153,7 +153,7 @@ class WazuhConnector(SIEMConnector):
         self.password = password
         self.verify_ssl = verify_ssl
 
-    def read_events(self, limit: int = 100, since: Optional[str] = None) -> List[SIEMEvent]:
+    def read_events(self, limit: int = 100, since: str | None = None) -> list[SIEMEvent]:
         """Read alerts from the Wazuh Indexer using a read-only search."""
         endpoint = urlsplit(self.api_url)
         if endpoint.scheme != "https" or not endpoint.hostname or endpoint.username is not None:
@@ -171,7 +171,7 @@ class WazuhConnector(SIEMConnector):
             response.raise_for_status()
             hits = response.json()["hits"]["hits"]
 
-        events: List[SIEMEvent] = []
+        events: list[SIEMEvent] = []
         for hit in hits:
             item = hit["_source"]
             rule = item.get("rule", {}) or {}
@@ -218,8 +218,8 @@ class ZeekConnector(SIEMConnector):
         self.files = ["conn.log", "http.log", "dns.log"]
         self.strict = strict
 
-    def read_events(self, limit: int = 100, since: Optional[str] = None) -> List[SIEMEvent]:
-        events: List[SIEMEvent] = []
+    def read_events(self, limit: int = 100, since: str | None = None) -> list[SIEMEvent]:
+        events: list[SIEMEvent] = []
         opened = False
 
         for fname in self.files:
@@ -247,7 +247,7 @@ class ZeekConnector(SIEMConnector):
         events.sort(key=lambda e: e.timestamp, reverse=True)
         return events[:limit]
 
-    def _parse_zeek_line(self, fname: str, line: str) -> Optional[SIEMEvent]:
+    def _parse_zeek_line(self, fname: str, line: str) -> SIEMEvent | None:
         # Zeek usa TSV real, pero aceptamos cualquier whitespace como separador
         # para tolerar archivos generados con espacios.
         parts = line.rstrip("\n").split()
@@ -270,7 +270,7 @@ class ZeekConnector(SIEMConnector):
         dst_port = int(parts[5]) if len(parts) > 5 and parts[5] not in ("-", "") else None
         proto = parts[6] if len(parts) > 6 else None
 
-        message_parts: List[str] = [fname.replace(".log", "")]
+        message_parts: list[str] = [fname.replace(".log", "")]
         if len(parts) > 7:
             # Intentar extraer campos semánticos según el log
             if fname == "http.log" and len(parts) > 10:
@@ -298,7 +298,7 @@ class ZeekConnector(SIEMConnector):
 # Registry de conectores disponibles
 # ──────────────────────────────────────────────────────────────────────
 
-def get_available_connectors(*, strict: bool = False) -> Dict[str, SIEMConnector]:
+def get_available_connectors(*, strict: bool = False) -> dict[str, SIEMConnector]:
     """Retorna todos los conectores configurados."""
     return {
         "suricata": SuricataConnector(os.getenv("SURICATA_EVE_PATH", "/var/log/suricata/eve.json"), strict=strict),

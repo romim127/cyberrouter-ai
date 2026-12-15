@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
 from ..core.config import GatewayConfig
 from ..core.registry import ModelRegistry
 from ..core.types import CyberModel, RecommendationResult
@@ -18,9 +16,9 @@ class ArchitectAdvisor:
 
     def recommend_architecture(
         self,
-        hardware_profile: Dict[str, Optional[float]],
+        hardware_profile: dict[str, float | None],
         task_description: str,
-        threat_context: Optional[str] = None,
+        threat_context: str | None = None,
     ) -> RecommendationResult:
         """hardware_profile: {'gpu_vram_gb': 12, 'ram_gb': 16, 'cpu_cores': 8, 'has_gpu': True}"""
         task_lower = task_description.lower()
@@ -57,7 +55,6 @@ class ArchitectAdvisor:
         )
 
     def _detect_task_type(self, task: str, threat: str) -> str:
-        threat_lower = threat.lower()
         if any(k in task for k in ["malware", "script", "yara", "sigma", "bash", "payload"]):
             return "code_audit"
         if any(k in task for k in ["noche", "night", "monitore", "monitor", "ssh", "log", "server"]):
@@ -68,8 +65,7 @@ class ArchitectAdvisor:
             return "ir_commander"
         return "log_triage"
 
-    def _get_required_capabilities(self, task_type: str, task: str) -> List[str]:
-        task_lower = task.lower()
+    def _get_required_capabilities(self, task_type: str, task: str) -> list[str]:
         if task_type == "code_audit":
             return ["malware_analysis", "generates_yara", "generates_sigma"]
         if task_type == "correlation":

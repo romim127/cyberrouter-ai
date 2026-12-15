@@ -1,14 +1,15 @@
 """Build and serve the local web app alongside the existing gateway."""
 
 import os
-from pathlib import Path
 import shutil
 import subprocess
-from threading import Thread
 import webbrowser
+from pathlib import Path
+from socket import socket
+from threading import Thread
 
-from fastapi.staticfiles import StaticFiles
 import uvicorn
+from fastapi.staticfiles import StaticFiles
 
 
 class LocalServer(uvicorn.Server):
@@ -16,7 +17,7 @@ class LocalServer(uvicorn.Server):
         super().__init__(config)
         self.open_browser = open_browser
 
-    async def startup(self, sockets=None) -> None:
+    async def startup(self, sockets: list[socket] | None = None) -> None:
         await super().startup(sockets=sockets)
         if self.started and self.open_browser:
             url = f"http://127.0.0.1:{self.config.port}"

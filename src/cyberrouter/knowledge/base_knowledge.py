@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from typing import ClassVar
 
 from ..core.types import CyberModel, KnowledgeDocument, RouteDecision
 
@@ -16,18 +16,18 @@ class BaseKnowledge:
     - Cyber Kill Chain (Lockheed Martin / MITRE mapping)
     """
 
-    def __init__(self, models_index: Optional[Dict[str, List[str]]] = None) -> None:
+    def __init__(self, models_index: dict[str, list[str]] | None = None) -> None:
         self.models_index = models_index or {}
 
     # ── MITRE ATT&CK ──────────────────────────────────────────────
 
-    def get_technique(self, technique_id: str) -> Optional[KnowledgeDocument]:
+    def get_technique(self, technique_id: str) -> KnowledgeDocument | None:
         # e.g. T1059.001 (PowerShell), T1110.001 (Brute Force)
         if technique_id not in self._techniques:
             return None
         return self._techniques[technique_id]
 
-    _techniques: Dict[str, KnowledgeDocument] = {
+    _techniques: ClassVar[dict[str, KnowledgeDocument]] = {
         "T1059.001": KnowledgeDocument(
             source="mitre-attack",
             source_id="T1059.001",
@@ -65,13 +65,13 @@ class BaseKnowledge:
 
     # ── CVE / NVD enrichment ─────────────────────────────────────
 
-    def get_cve_knowledge(self, cve_id: str) -> Optional[KnowledgeDocument]:
+    def get_cve_knowledge(self, cve_id: str) -> KnowledgeDocument | None:
         # Mock lookup: CVE-XXXX-XXXX
         if cve_id.startswith("CVE-") and cve_id not in self._cves:
             return None
         return self._cves.get(cve_id)
 
-    _cves: Dict[str, KnowledgeDocument] = {
+    _cves: ClassVar[dict[str, KnowledgeDocument]] = {
         "CVE-2024-3400": KnowledgeDocument(
             source="nvd",
             source_id="CVE-2024-3400",
@@ -100,7 +100,7 @@ class BaseKnowledge:
 
     # ── Kill Chain mapping ───────────────────────────────────────
 
-    def map_to_kill_chain(self, phase: str) -> List[KnowledgeDocument]:
+    def map_to_kill_chain(self, phase: str) -> list[KnowledgeDocument]:
         phase_map = {
             "reconnaissance": ["T1595", "T1599"],
             "weaponization": ["T1582", "T1588"],
@@ -122,7 +122,7 @@ class BaseKnowledge:
         self,
         primary: CyberModel,
         user_query: str,
-        known_techniques: Optional[List[str]] = None,
+        known_techniques: list[str] | None = None,
     ) -> RouteDecision:
         """Deterministically enrich the routing decision with knowledge."""
         # Map query keywords → MITRE techniques → escalate if critical phase
@@ -145,7 +145,7 @@ class BaseKnowledge:
             should_escalate=False,
         )
 
-    def _detect_kill_phase(self, query: str) -> Optional[str]:
+    def _detect_kill_phase(self, query: str) -> str | None:
         phases = ["reconnaissance", "weaponization", "delivery", "exploitation", "installation", "command", "actions"]
         query_lower = query.lower()
         for phase in phases:

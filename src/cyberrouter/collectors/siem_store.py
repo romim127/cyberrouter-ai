@@ -1,9 +1,11 @@
 """Durable local history for SIEM routing decisions."""
 
-from contextlib import closing, contextmanager
 import json
-from pathlib import Path
 import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from pathlib import Path
+from typing import Any
 
 
 class SIEMStore:
@@ -11,7 +13,7 @@ class SIEMStore:
         self.path = path
 
     @contextmanager
-    def connection(self):
+    def connection(self) -> Iterator[sqlite3.Connection]:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path, timeout=10)) as connection, connection:
             connection.execute(
@@ -32,7 +34,7 @@ class SIEMStore:
         with self.connection() as connection:
             return connection.execute("SELECT 1 FROM events WHERE event_key = ?", (key,)).fetchone() is not None
 
-    def save(self, key: bytes, payload: dict) -> bool:
+    def save(self, key: bytes, payload: dict[str, Any]) -> bool:
         with self.connection() as connection:
             result = connection.execute(
                 "INSERT INTO events (event_key, payload) VALUES (?, ?) ON CONFLICT(event_key) DO NOTHING",
@@ -51,7 +53,7 @@ class SIEMStore:
                 (name, checked_at, checked_at if error is None else None, count, error),
             )
 
-    def snapshot(self, limit: int, source_names: list[str]) -> dict:
+    def snapshot(self, limit: int, source_names: list[str]) -> dict[str, Any]:
         with self.connection() as connection:
             connection.execute("BEGIN")
             rows = connection.execute("SELECT id, payload FROM events ORDER BY id DESC LIMIT ?", (limit,))

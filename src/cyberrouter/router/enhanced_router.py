@@ -3,14 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from typing import Dict, List, Optional
 
 from ..core.config import GatewayConfig
 from ..core.registry import ModelRegistry
 from ..core.types import (
     CyberModel,
     EscalationPolicy,
-    KnowledgeDocument,
     RouteDecision,
 )
 from ..knowledge.base_knowledge import BaseKnowledge
@@ -36,10 +34,10 @@ class EnhancedCascadeRouter:
         self,
         task_type: str,
         user_query: str,
-        known_techniques: Optional[List[str]] = None,
-        severity: Optional[str] = None,
+        known_techniques: list[str] | None = None,
+        severity: str | None = None,
         auto_alert: bool = False,
-        alert_ip: Optional[str] = None,
+        alert_ip: str | None = None,
     ) -> RouteDecision:
         """Decide ruta y, si se solicita, dispara alertas en paralelo."""
         # 1. Obtener política por task_type
@@ -69,7 +67,7 @@ class EnhancedCascadeRouter:
             enriched_techniques,
         )
 
-        escalation_model: Optional[CyberModel] = None
+        escalation_model: CyberModel | None = None
         if requires_escalation and policy.escalation_model_id:
             escalation_model = self.registry.get(policy.escalation_model_id)
 
@@ -94,8 +92,8 @@ class EnhancedCascadeRouter:
 
     # ── Helpers privados ──────────────────────────────────────────
 
-    def _get_policy(self, task_type: str) -> Optional[EscalationPolicy]:
-        policies: Dict[str, EscalationPolicy] = {
+    def _get_policy(self, task_type: str) -> EscalationPolicy | None:
+        policies: dict[str, EscalationPolicy] = {
             "log_triage": EscalationPolicy(
                 task_type="log_triage",
                 primary_model_id=self.config.task_models["log_triage"]["primary"],
@@ -140,8 +138,8 @@ class EnhancedCascadeRouter:
     def _fast_escalation_heuristic(
         query: str,
         threshold: str,
-        severity: Optional[str],
-        known_techniques: List[str],
+        severity: str | None,
+        known_techniques: list[str],
     ) -> bool:
         triggers = {
             "escalation": [
@@ -187,8 +185,7 @@ class EnhancedCascadeRouter:
 
         for category, words in triggers.items():
             for word in words:
-                if word in query_lower:
-                    if category in ("escalation", "kill_chain"):
-                        return True
+                if word in query_lower and category in ("escalation", "kill_chain"):
+                    return True
 
         return False

@@ -1,17 +1,18 @@
 """Local incident review and operator feedback for Help Us."""
 
 import json
+import sqlite3
 from datetime import datetime, timezone
+from typing import Any, cast
 
 from fastapi import HTTPException
 
 from ..collectors.siem_store import SIEMStore
 
-
 INCIDENT = "(json_extract(payload, '$.severity') IN ('ALERTA', 'CRITICA') OR json_extract(payload, '$.should_escalate') = 1)"
 
 
-def ensure_decisions(db) -> None:
+def ensure_decisions(db: sqlite3.Connection) -> None:
     db.execute(
             """CREATE TABLE IF NOT EXISTS help_us_decisions (
                 event_id INTEGER PRIMARY KEY, status TEXT NOT NULL,
@@ -20,7 +21,7 @@ def ensure_decisions(db) -> None:
     )
 
 
-def incident_board(store: SIEMStore, limit: int) -> list[dict]:
+def incident_board(store: SIEMStore, limit: int) -> list[dict[str, Any]]:
     with store.connection() as db:
         ensure_decisions(db)
         rows = db.execute(
@@ -37,15 +38,15 @@ def incident_board(store: SIEMStore, limit: int) -> list[dict]:
     ]
 
 
-def evidence(store: SIEMStore, event_id: int) -> dict:
+def evidence(store: SIEMStore, event_id: int) -> dict[str, Any]:
     with store.connection() as db:
         row = db.execute(f"SELECT payload FROM events WHERE id = ? AND {INCIDENT}", (event_id,)).fetchone()
     if row is None:
         raise HTTPException(404, "Incidente inexistente.")
-    return json.loads(row[0])
+    return cast(dict[str, Any], json.loads(row[0]))
 
 
-def decide(store: SIEMStore, event_id: int, status: str, note: str) -> dict:
+def decide(store: SIEMStore, event_id: int, status: str, note: str) -> dict[str, Any]:
     evidence(store, event_id)
     decided_at = datetime.now(timezone.utc).isoformat()
     with store.connection() as db:
@@ -59,7 +60,7 @@ def decide(store: SIEMStore, event_id: int, status: str, note: str) -> dict:
     return {"status": status, "note": note, "decided_at": decided_at}
 
 
-def precedents(store: SIEMStore, event_id: int, event: dict) -> list[dict]:
+def precedents(store: SIEMStore, event_id: int, event: dict[str, Any]) -> list[dict[str, Any]]:
     if not event.get("rule_id"):
         return []
     with store.connection() as db:
@@ -75,7 +76,7 @@ def precedents(store: SIEMStore, event_id: int, event: dict) -> list[dict]:
     return [{"id": key, "status": status, "note": note} for key, status, note in rows]
 
 
-def incident_checks(store: SIEMStore, event_id: int, reader=None, report=None) -> list[dict]:
+def incident_checks(store: SIEMStore, event_id: int, reader: str | None = None, report: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     with store.connection() as db:
         db.execute(
             """CREATE TABLE IF NOT EXISTS help_us_checks (

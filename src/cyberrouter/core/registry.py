@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Optional
-
-from ..core.config import GatewayConfig, TRIAGE_ESCALATION_MODEL_ID, TRIAGE_MODEL_ID
+from ..core.config import TRIAGE_ESCALATION_MODEL_ID, TRIAGE_MODEL_ID, GatewayConfig
 from ..core.types import CyberModel
 
 # Capability vocabulary used across the SOC stack.
@@ -18,7 +16,7 @@ CAPABILITY_IR_COMMANDER = "ir_commander"
 CAPABILITY_KILL_CHAIN_PLAN = "kill_chain_plan"
 CAPABILITY_CVE_ENRICHMENT = "cve_enrichment"
 
-BUILTIN_MODELS: List[CyberModel] = [
+BUILTIN_MODELS: list[CyberModel] = [
     CyberModel(
         id="nemotron-3.5-bolt-e4b",
         nim_id=TRIAGE_MODEL_ID,
@@ -200,12 +198,12 @@ BUILTIN_MODELS: List[CyberModel] = [
 
 
 class ModelRegistry:
-    def __init__(self, models: Optional[List[CyberModel]] = None) -> None:
-        self.models: List[CyberModel] = models or list(BUILTIN_MODELS)
-        self._by_id: Dict[str, CyberModel] = {m.id: m for m in self.models}
+    def __init__(self, models: list[CyberModel] | None = None) -> None:
+        self.models: list[CyberModel] = models or list(BUILTIN_MODELS)
+        self._by_id: dict[str, CyberModel] = {m.id: m for m in self.models}
 
     @property
-    def routing_models(self) -> List[CyberModel]:
+    def routing_models(self) -> list[CyberModel]:
         return [model for model in self.models if not model.catalog_only]
 
     def get(self, model_id: str) -> CyberModel:
@@ -217,7 +215,7 @@ class ModelRegistry:
                 return m
         raise KeyError(f"Unknown CyberModel: {model_id}")
 
-    def get_by_capability(self, capability: str, tier: Optional[str] = None) -> List[CyberModel]:
+    def get_by_capability(self, capability: str, tier: str | None = None) -> list[CyberModel]:
         results = [
             m
             for m in self.models
@@ -228,9 +226,9 @@ class ModelRegistry:
     def recommend(
         self,
         task_type: str,
-        required_capabilities: List[str],
-        tier: Optional[str] = None,
-    ) -> List[CyberModel]:
+        required_capabilities: list[str],
+        tier: str | None = None,
+    ) -> list[CyberModel]:
         """Pick the cheapest capable model(s) for a task, ordered by cost/latency."""
         candidates = [
             m
@@ -242,5 +240,5 @@ class ModelRegistry:
         return candidates
 
     @classmethod
-    def from_config(cls, config: GatewayConfig) -> "ModelRegistry":
+    def from_config(cls, config: GatewayConfig) -> ModelRegistry:
         return cls()
