@@ -14,6 +14,7 @@ def test_senior_delegates_only_supported_local_readers(monkeypatch):
             return {"observations": [{"agent": name} for name in readers]}
 
     monkeypatch.setattr(main, "host_status", Host())
+    monkeypatch.setenv("CYBERROUTER_KEY", "test-gateway")
     monkeypatch.setenv("NVIDIA_API_KEY", "test")
     planned = []
 
@@ -30,6 +31,9 @@ def test_senior_delegates_only_supported_local_readers(monkeypatch):
         body = {"question": "Revisá las escuchas y el Journal local", "model": next(iter(main.help_us_models()))}
         assert client.post(path, json=body).status_code == 422
         assert planned == []
+        assert client.post(path, json={**body, "consent": True}).status_code == 401
+        assert planned == []
+        client.headers["Authorization"] = "Bearer test-gateway"
         result = client.post(path, json={**body, "consent": True})
         assert result.json()["observations"] == [{"agent": "network"}, {"agent": "events"}]
         assert result.json()["planner"]["name"] == "Help Us Senior"
@@ -69,6 +73,7 @@ def test_help_us_incident_feedback_and_explicit_analysis(monkeypatch, tmp_path):
     connectors = {"suricata": SuricataConnector(str(log), strict=True)}
     collector = SIEMCollector(main.router, main.registry, connectors, store_path=store)
     monkeypatch.setattr(main, "collector", collector)
+    monkeypatch.setenv("CYBERROUTER_KEY", "test-gateway")
     monkeypatch.setenv("NVIDIA_API_KEY", "test-placeholder")
     sent = []
 
@@ -121,6 +126,9 @@ def test_help_us_incident_feedback_and_explicit_analysis(monkeypatch, tmp_path):
         }).status_code == 400
         assert client.get(board, headers={"Origin": "https://example.org"}).status_code == 403
         assert sent == []
+        assert client.post(path + "/analysis", json={**payload, "consent": True}).status_code == 401
+        assert sent == []
+        client.headers["Authorization"] = "Bearer test-gateway"
         result = client.post(path + "/analysis", json={**payload, "consent": True})
         assert result.status_code == 200
         assert result.json()["model"] == model

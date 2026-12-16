@@ -20,7 +20,7 @@ class CyberRouterMonitor:
     def __init__(
         self,
         base_url: str = "http://localhost:8080/v1",
-        api_key: str = "cyberrouter-local-key",
+        api_key: str = "",
         fast_model: str = "meta/llama-3.1-8b-instruct",
         deep_model: str = "meta/llama-3.3-70b-instruct",
         log_file: str = "/var/log/auth.log",
@@ -127,7 +127,7 @@ class CyberRouterMonitor:
 def main() -> None:
     parser = argparse.ArgumentParser(description="CyberRouter AI - Monitor Nocturno SOC")
     parser.add_argument("--url", default=os.getenv("CYBERROUTER_URL", "http://localhost:8080/v1"))
-    parser.add_argument("--key", default=os.getenv("CYBERROUTER_KEY", "cyberrouter-local-key"))
+    parser.add_argument("--key", default=os.getenv("CYBERROUTER_KEY", ""))
     parser.add_argument("--fast-model", default="meta/llama-3.1-8b-instruct")
     parser.add_argument("--deep-model", default="meta/llama-3.3-70b-instruct")
     parser.add_argument("--log-file", default="/var/log/auth.log")

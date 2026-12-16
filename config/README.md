@@ -7,7 +7,7 @@ Para habilitar el chat en una instalación local, seguí la [guía de configurac
 # Environment variables (can be overridden at runtime):
 #   NVIDIA_API_KEY:          Your NVIDIA NIM API key (starts with nvapi-)
 #   CYBERROUTER_URL:         Gateway endpoint (default: http://localhost:8080/v1)
-#   CYBERROUTER_KEY:         Local gateway auth token (default: cyberrouter-local-key)
+#   CYBERROUTER_KEY:         Token propio del gateway para clientes API y daemons. Gener? uno aleatorio.
 #   TELEGRAM_BOT_TOKEN:      Telegram bot token for alerts
 #   TELEGRAM_CHAT_ID:        Telegram chat ID for alerts
 #   LOG_LEVEL:               DEBUG | INFO | WARNING | ERROR

@@ -79,6 +79,12 @@ Con el entorno virtual activado también podés usar `cyberrouter run` o `ciberr
 
 Journal lee Windows Event Log o systemd en el equipo donde corre el gateway. ZySec aparece como modelo local en el catálogo.
 
+### Acceso al gateway desde clientes y daemons
+
+La interfaz local inicia su sesi?n autom?ticamente. Para usar el chat desde un cliente OpenAI-compatible o un daemon, configur? un valor aleatorio para `CYBERROUTER_KEY` en el gateway y envi? ese mismo valor como `Authorization: Bearer <token>`. La clave de NVIDIA se configura por separado como `NVIDIA_API_KEY` en el proceso del gateway. Guard? ambos valores fuera del repositorio.
+
+Para generar un token, ejecut? `python -c "import secrets; print(secrets.token_urlsafe(32))"` en tu terminal y guard? el resultado. Los daemons leen `CYBERROUTER_KEY` del entorno y tambi?n aceptan `--key`.
+
 ### Pruebas y servicios separados
 
 Con el entorno virtual activado:

@@ -6,12 +6,13 @@ import asyncio
 import json
 import math
 import os
+import secrets
 from collections.abc import AsyncGenerator, AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from typing import Any, Literal, cast
 
 import httpx
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -57,8 +58,8 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=sorted(LOCAL_ORIGINS),
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -198,21 +199,56 @@ async def list_models() -> dict[str, Any]:
     }
 
 
+_LOCAL_SESSION_TOKEN = secrets.token_urlsafe(32)
+
+
+def is_local_request(request: Request) -> bool:
+    return (
+        request.client is not None
+        and request.client.host in LOCAL_HOSTS
+        and request.url.hostname in LOCAL_HOSTS
+    )
+
+
+def require_allowed_origin(request: Request) -> None:
+    origin = request.headers.get("origin")
+    own_origin = f"{request.url.scheme}://{request.url.netloc}"
+    if origin is not None and origin not in LOCAL_ORIGINS and (
+        not is_local_request(request) or origin != own_origin
+    ):
+        raise HTTPException(403, "Origin not allowed.")
+
+
+def require_gateway_access(request: Request) -> None:
+    require_allowed_origin(request)
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    configured_key = os.getenv("CYBERROUTER_KEY")
+    if scheme.lower() == "bearer" and token:
+        if configured_key and secrets.compare_digest(token.encode(), configured_key.encode()):
+            return
+        if is_local_request(request) and secrets.compare_digest(token.encode(), _LOCAL_SESSION_TOKEN.encode()):
+            return
+    raise HTTPException(401, "Gateway token required.", headers={"WWW-Authenticate": "Bearer"})
+
+
+@app.post("/v1/cyberrouter/session")
+async def start_local_session(request: Request) -> JSONResponse:
+    require_allowed_origin(request)
+    if not is_local_request(request) or request.headers.get("x-cyberrouter-local") != "1":
+        raise HTTPException(403, "Local browser session required.")
+    return JSONResponse({"token": _LOCAL_SESSION_TOKEN}, headers={"Cache-Control": "no-store"})
+
+
 @app.post("/v1/chat/completions", response_model=None)
 async def chat_completions(
     request: ChatCompletionRequest,
-    authorization: str | None = Header(None),
+    http_request: Request,
 ) -> JSONResponse | StreamingResponse:
     """Main entry point: route to cascade router, execute primary → maybe escalate."""
-    # Extract API key from Authorization header (BYOK)
-    api_key = None
-    if authorization and authorization.startswith("Bearer "):
-        api_key = authorization[7:]
+    require_gateway_access(http_request)
+    api_key = os.getenv("NVIDIA_API_KEY")
     if not api_key:
-        api_key = os.getenv("NVIDIA_API_KEY", "")
-
-    if not api_key:
-        raise HTTPException(status_code=401, detail="Missing NVIDIA API Key (BYOK)")
+        raise HTTPException(503, "Configure NVIDIA_API_KEY para ejecutar el chat.")
 
     # Decide route
     user_content = " ".join(m.content for m in request.messages)
@@ -439,6 +475,7 @@ async def help_us_task(request: Request, task: HelpUsTask) -> JSONResponse:
         model = help_us_models().get(task.model)
         if model is None:
             raise HTTPException(400, "Elegí un modelo habilitado para NVIDIA.")
+        require_gateway_access(request)
         key = os.getenv("NVIDIA_API_KEY")
         if not key:
             raise HTTPException(503, "Configurá NVIDIA_API_KEY o elegí planificación local.")
@@ -527,6 +564,7 @@ async def help_us_analysis(request: Request, event_id: int, body: HelpUsAnalysis
     model = help_us_models().get(body.model)
     if model is None:
         raise HTTPException(400, "Elegí un modelo del catálogo habilitado para NVIDIA.")
+    require_gateway_access(request)
     key = os.getenv("NVIDIA_API_KEY")
     if not key:
         raise HTTPException(503, "El gateway necesita NVIDIA_API_KEY para ejecutar el agente.")

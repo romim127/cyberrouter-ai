@@ -14,4 +14,4 @@ USER cyber
 
 EXPOSE 8080
 
-CMD ["python", "-m", "cyberrouter.gateway.main"]
+CMD ["python", "-m", "uvicorn", "cyberrouter.gateway.main:app", "--host", "0.0.0.0", "--port", "8080"]

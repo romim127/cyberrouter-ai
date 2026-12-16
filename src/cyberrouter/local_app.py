@@ -41,7 +41,7 @@ def run_local(port: int, *, open_browser: bool = True) -> None:
     dependencies = frontend / "node_modules" / ".package-lock.json"
     lockfile = frontend / "package-lock.json"
     output = frontend / "dist-local"
-    build_env = {key: value for key, value in os.environ.items() if key.upper() != "NVIDIA_API_KEY"}
+    build_env = {key: value for key, value in os.environ.items() if key.upper() not in {"NVIDIA_API_KEY", "CYBERROUTER_KEY"}}
     build_env["VITE_GATEWAY_URL"] = "/"
     try:
         if not dependencies.exists() or dependencies.stat().st_mtime < lockfile.stat().st_mtime:

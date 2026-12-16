@@ -83,11 +83,26 @@ interface ApiRecommendation {
 const GATEWAY_URL = (import.meta.env.VITE_GATEWAY_URL || 'http://localhost:8080').replace(/\/+$/, '');
 
 async function gateway<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
+  const usesNvidia = path === '/v1/chat/completions'
+    || path.endsWith('/analysis')
+    || (path === '/v1/cyberrouter/help-us/task' && !!(body as { model?: string })?.model);
+  const headers: Record<string, string> = {};
+  if (usesNvidia) {
+    const session = await fetch(GATEWAY_URL + '/v1/cyberrouter/session', {
+      method: 'POST',
+      headers: { 'X-CyberRouter-Local': '1' },
+      signal,
+    });
+    if (!session.ok) throw new Error(`HTTP ${session.status}: No se pudo iniciar la sesi?n local.`);
+    const { token }: { token: string } = await session.json();
+    headers.Authorization = `Bearer ${token}`;
+  }
+  if (body) headers['Content-Type'] = 'application/json';
   const response = await fetch(GATEWAY_URL + path, {
+    headers,
     signal,
     ...(body && {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
   });

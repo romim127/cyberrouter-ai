@@ -19,7 +19,7 @@ class CyberCorrelator:
     def __init__(
         self,
         base_url: str = "http://localhost:8080/v1",
-        api_key: str = "cyberrouter-local-key",
+        api_key: str = "",
         model: str = "mistralai/mistral-nemo-instruct-2407",
         window_seconds: int = 300,
         max_events: int = 100,
@@ -110,7 +110,7 @@ class CyberCorrelator:
 def main() -> None:
     parser = argparse.ArgumentParser(description="CyberRouter AI - Multi-Source Correlator")
     parser.add_argument("--url", default=os.getenv("CYBERROUTER_URL", "http://localhost:8080/v1"))
-    parser.add_argument("--key", default=os.getenv("CYBERROUTER_KEY", "cyberrouter-local-key"))
+    parser.add_argument("--key", default=os.getenv("CYBERROUTER_KEY", ""))
     parser.add_argument("--model", default="mistralai/mistral-nemo-instruct-2407")
     parser.add_argument("--window", type=int, default=300)
     args = parser.parse_args()

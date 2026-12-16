@@ -6,9 +6,10 @@ services:
     container_name: cyberrouter-soc
     working_dir: /app
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       - NVIDIA_API_KEY=${NVIDIA_API_KEY:-}
+      - CYBERROUTER_KEY=${CYBERROUTER_KEY:-}
       - NVIDIA_BASE_URL=https://integrate.api.nvidia.com/v1
       - DEFAULT_NIGHT_MODEL=meta/llama-3.1-8b-instruct
       - ESCALATION_MODEL=meta/llama-3.3-70b-instruct

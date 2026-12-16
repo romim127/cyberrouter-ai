@@ -38,7 +38,7 @@ def _default_task_models() -> dict[str, TaskModels]:
 
 
 class GatewayConfig(BaseModel):
-    host: str = "0.0.0.0"
+    host: str = "127.0.0.1"
     port: int = 8080
     log_level: str = "INFO"
 
@@ -49,7 +49,6 @@ class GatewayConfig(BaseModel):
     # Provider endpoints
     nvidia_nim_base_url: str = "https://integrate.api.nvidia.com/v1"
     cyberrouter_local_base_url: str = "http://localhost:8080/v1"
-    cyberrouter_local_key: str = "cyberrouter-local-key"
 
     # Escalation model overrides by task
     task_models: dict[str, TaskModels] = Field(default_factory=_default_task_models)
