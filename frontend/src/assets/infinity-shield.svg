@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 198" role="img" aria-labelledby="shield-title">
+        <title id="shield-title">Escudo Infinity NextGenAI con iluminación blanca</title>
+        <style>
+          .led-runner { animation:led-run 2.8s linear infinite }
+          @keyframes led-run { from { stroke-dashoffset:0 } to { stroke-dashoffset:-100 } }
+          @media(prefers-reduced-motion:reduce) { .led-runner { animation:none } }
+        </style>
+        <defs>
+          <path id="rim" d="M84 16 C66 31 43 39 19 44 C18 79 20 111 33 136 C43 156 61 172 84 185 C107 172 125 156 135 136 C148 111 150 79 149 44 C125 39 102 31 84 16Z"/>
+          <linearGradient id="face" x1="0" x2="1" y1="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#33383a"/><stop offset=".49" stop-color="#090b0c"/><stop offset="1" stop-color="#1d2223"/>
+          </linearGradient>
+          <linearGradient id="rim-light" x1="0" x2=".9" y1="0" y2="1" gradientUnits="objectBoundingBox">
+            <stop stop-color="#9dffb4"/><stop offset=".44" stop-color="#258946"/><stop offset=".73" stop-color="#43e973"/><stop offset="1" stop-color="#9dffb4"/>
+          </linearGradient>
+          <filter id="led-edge" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation=".8"/></filter>
+        </defs>
+        <use href="#rim" fill="url(#face)" stroke="url(#rim-light)" stroke-width="2.7"/>
+        <path d="M84 23 C65 36 45 43 25 48 C24 80 27 111 39 135 C49 154 65 169 84 180 C103 169 119 154 129 135 C141 111 144 80 143 48 C123 43 103 36 84 23Z" fill="none" stroke="#4daf66" stroke-opacity=".25" stroke-width="1"/>
+        <use href="#rim" fill="none" stroke="#59ff82" stroke-width="2.3" opacity=".56" filter="url(#led-edge)"/>
+        <path class="led-runner" d="M84 16 C66 31 43 39 19 44 C18 79 20 111 33 136 C43 156 61 172 84 185 C107 172 125 156 135 136 C148 111 150 79 149 44 C125 39 102 31 84 16Z" pathLength="100" fill="none" stroke="#73ff94" stroke-width="4" stroke-dasharray="12 88" stroke-linecap="round"/>
+        <path id="infinity" d="M84 80 C76 69 69 65 62 65 C53 65 48 72 48 80 C48 88 53 95 62 95 C70 95 77 89 84 80 C91 71 98 65 106 65 C115 65 120 72 120 80 C120 88 115 95 106 95 C99 95 92 91 84 80Z" fill="none" stroke="white" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <use href="#infinity" opacity=".42" filter="url(#led-edge)"/>
+        <text x="84" y="127" text-anchor="middle" fill="#73ff94" font-family="Segoe UI,sans-serif" font-size="23" font-weight="700">Infinity</text>
+        <text x="85" y="143" text-anchor="middle" fill="#a1edb0" font-family="Segoe UI,sans-serif" font-size="9" font-weight="700" letter-spacing="2.6">NEXTGENAI</text>
+      </svg>

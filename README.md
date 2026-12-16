@@ -93,6 +93,8 @@ Guardá la clave fuera del repositorio y usá la terminal donde cargaste la vari
 
 Abrí **http://127.0.0.1:8080**. El primer arranque necesita conexión a Internet para instalar las dependencias web. El frontend y la API se sirven desde el mismo puerto. Si está ocupado, agregá `--port 8081` al comando de arranque y usá ese puerto en el navegador. **Ctrl+C** detiene el servidor.
 
+En la pantalla de acceso, confirmá el endpoint que muestra la app y seleccioná **Acceder a CyberRouter AI**. La app verifica que el gateway responda antes de abrir el panel.
+
 Con el entorno virtual activado también podés usar `cyberrouter run` o `ciberrouter run`. El navegador predeterminado se abre cuando el servidor está listo. Agregá `--no-browser` si preferís abrirlo manualmente. Para la instalación en otra computadora, repetí los pasos desde su propio clon o ZIP.
 
 Journal lee Windows Event Log o systemd en el equipo donde corre el gateway. ZySec aparece como modelo local en el catálogo.

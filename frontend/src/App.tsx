@@ -1,3 +1,4 @@
+import AccessScreen from "./AccessScreen";
 import { useState, useEffect, useRef } from 'react';
 import Journal, { type JournalSnapshot } from './Journal';
 import Siem, { type SiemSnapshot } from './Siem';
@@ -149,6 +150,7 @@ const QUICK_SCENARIOS = [
 // ── App ────────────────────────────────────────────────────────────
 
 export default function App() {
+  const [hasEntered, setHasEntered] = useState(false);
   const [activeTab, setActiveTab] = useState<'advisor' | 'catalog' | 'terminal' | 'journal' | 'siem' | 'help-us'>('advisor');
   const [scenarioInput, setScenarioInput] = useState<string>(QUICK_SCENARIOS[0].prompt);
   const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
@@ -180,19 +182,15 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (!hasEntered) return;
     const controller = new AbortController();
-    void gateway<{ status: string }>('/health', undefined, controller.signal)
-      .then(() => setGatewayStatus('online'))
-      .catch(() => {
-        if (!controller.signal.aborted) setGatewayStatus('offline');
-      });
     void gateway<{ data: ApiModel[] }>('/v1/models', undefined, controller.signal)
       .then(({ data }) => setModels(data.map(displayModel)))
       .catch((error) => {
         if (!controller.signal.aborted) setCatalogError(String(error));
       });
     return () => controller.abort();
-  }, []);
+  }, [hasEntered]);
 
   const generarRecomendacion = async (consulta: string) => {
     if (!consulta.trim() || isAnalyzing) return;
@@ -295,35 +293,48 @@ export default function App() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  if (!hasEntered) {
+    return (
+      <AccessScreen
+        endpoint={GATEWAY_URL || window.location.origin}
+        checkGateway={(signal) => gateway<{ status: string }>('/health', undefined, signal)}
+        onEnter={() => {
+          setGatewayStatus('online');
+          setHasEntered(true);
+        }}
+      />
+    );
+  }
+
   const filteredModels = tierFilter === 'all' ? models : models.filter((m) => m.tier === tierFilter);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans selection:bg-cyan-500/30 selection:text-cyan-200 flex flex-col">
+    <div className="min-h-screen bg-carbon-950 text-carbon-100 font-sans selection:bg-matrix-500/30 selection:text-matrix-200 flex flex-col">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-carbon-800/90 bg-carbon-950/90 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/20 border border-cyan-500/40 flex items-center justify-center shadow-lg shadow-cyan-500/10">
-              <Shield className="w-5 h-5 text-cyan-400" />
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-matrix-500/20 to-emerald-500/20 border border-matrix-500/40 flex items-center justify-center shadow-lg shadow-matrix-500/10">
+              <Shield className="w-5 h-5 text-matrix-400" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-bold text-base sm:text-lg tracking-tight text-white">
-                  CyberRouter <span className="text-cyan-400">AI</span>
+                  CyberRouter <span className="text-matrix-400">AI</span>
                 </span>
-                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-slate-900 border border-slate-700 text-slate-300">
+                <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded text-[11px] font-mono bg-carbon-900 border border-carbon-700 text-carbon-300">
                   NIM Security Gateway
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 hidden sm:block">
+              <p className="text-[11px] text-carbon-400 hidden sm:block">
                 Enrutador Inteligente de Modelos SOC • Compatible OpenAI / NVIDIA NIM
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div className="flex flex-wrap items-center gap-x-2 px-2 sm:px-3 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 text-xs font-mono">
-              <span className="text-slate-400">Gateway:</span>
+            <div className="flex flex-wrap items-center gap-x-2 px-2 sm:px-3 py-1.5 rounded-lg bg-carbon-900/90 border border-carbon-800 text-xs font-mono">
+              <span className="text-carbon-400">Gateway:</span>
               <span role="status" className={gatewayStatus === 'online' ? 'text-emerald-400' : 'text-amber-300'}>
                 {gatewayStatus === 'online' ? 'Conectado' : gatewayStatus === 'checking' ? 'Comprobando' : 'Sin conexión'}
               </span>
@@ -332,13 +343,13 @@ export default function App() {
         </div>
 
         {/* Navegación de Pestañas */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 border-t border-slate-900">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-2 border-t border-carbon-900">
           <button
             onClick={() => setActiveTab('advisor')}
             className={`flex items-center gap-2 px-2 py-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === 'advisor'
-                ? 'border-cyan-400 text-cyan-300 bg-cyan-500/5'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-matrix-400 text-matrix-300 bg-matrix-500/5'
+                : 'border-transparent text-carbon-400 hover:text-carbon-200'
             }`}
           >
             <Sparkles className="w-4 h-4" />
@@ -350,14 +361,14 @@ export default function App() {
             onClick={() => setActiveTab('catalog')}
             className={`flex items-center gap-2 px-2 py-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === 'catalog'
-                ? 'border-cyan-400 text-cyan-300 bg-cyan-500/5'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-matrix-400 text-matrix-300 bg-matrix-500/5'
+                : 'border-transparent text-carbon-400 hover:text-carbon-200'
             }`}
           >
             <Layers className="w-4 h-4" />
             <span className="hidden md:inline">Catálogo SOC (3B a 70B+)</span>
             <span className="md:hidden">Catálogo</span>
-            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-slate-800 text-slate-300 font-mono">
+            <span className="px-1.5 py-0.5 text-[10px] rounded-full bg-carbon-800 text-carbon-300 font-mono">
               {models.length}
             </span>
           </button>
@@ -367,7 +378,7 @@ export default function App() {
             className={`flex items-center gap-2 px-2 py-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === 'terminal'
                 ? 'border-emerald-400 text-emerald-300 bg-emerald-500/5'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                : 'border-transparent text-carbon-400 hover:text-carbon-200'
             }`}
           >
             <TerminalIcon className="w-4 h-4" />
@@ -378,8 +389,8 @@ export default function App() {
             onClick={() => setActiveTab('journal')}
             className={`flex items-center gap-2 px-2 py-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === 'journal'
-                ? 'border-cyan-400 text-cyan-300 bg-cyan-500/5'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-matrix-400 text-matrix-300 bg-matrix-500/5'
+                : 'border-transparent text-carbon-400 hover:text-carbon-200'
             }`}
           >
             <BookOpen className="w-4 h-4 shrink-0" />
@@ -389,15 +400,15 @@ export default function App() {
             onClick={() => setActiveTab('siem')}
             className={`flex items-center gap-2 px-2 py-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors cursor-pointer ${
               activeTab === 'siem'
-                ? 'border-cyan-400 text-cyan-300 bg-cyan-500/5'
-                : 'border-transparent text-slate-400 hover:text-slate-200'
+                ? 'border-matrix-400 text-matrix-300 bg-matrix-500/5'
+                : 'border-transparent text-carbon-400 hover:text-carbon-200'
             }`}
           >
             <Activity className="w-4 h-4 shrink-0" />
             SIEM
           </button>
           <button type="button" onClick={() => setActiveTab('help-us')} aria-pressed={activeTab === 'help-us'}
-            className={`px-2 py-3 text-left text-xs font-medium sm:px-4 sm:text-sm ${activeTab === 'help-us' ? 'border-b-2 border-cyan-400 bg-cyan-500/5 text-cyan-300' : 'text-slate-400 hover:text-slate-200'}`}>
+            className={`px-2 py-3 text-left text-xs font-medium sm:px-4 sm:text-sm ${activeTab === 'help-us' ? 'border-b-2 border-matrix-400 bg-matrix-500/5 text-matrix-300' : 'text-carbon-400 hover:text-carbon-200'}`}>
             Help Us
           </button>
         </div>
@@ -412,21 +423,21 @@ export default function App() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Columna Izquierda */}
             <div className="lg:col-span-5 flex flex-col gap-4">
-              <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-5 shadow-xl">
-                <div className="flex items-center gap-2 text-cyan-400 text-xs font-mono uppercase tracking-wider mb-2">
+              <div className="rounded-2xl bg-carbon-900/70 border border-carbon-800 p-5 shadow-xl">
+                <div className="flex items-center gap-2 text-matrix-400 text-xs font-mono uppercase tracking-wider mb-2">
                   <Cpu className="w-4 h-4" />
                   Diagnóstico de Hardware & Tarea SOC
                 </div>
                 <h2 className="text-lg font-semibold text-white mb-2">
                   ¿Qué equipo tenés y qué querés vigilar?
                 </h2>
-                <p className="text-xs text-slate-400 mb-4 leading-relaxed">
+                <p className="text-xs text-carbon-400 mb-4 leading-relaxed">
                   Describí tu servidor, VRAM disponible (o si usás NVIDIA NIM en la nube) y el tipo de
                   monitoreo. El enrutador te recomendará la combinación óptima para no desperdiciar recursos.
                 </p>
 
                 <div className="mb-3">
-                  <span className="text-[11px] text-slate-400 block mb-2">Escenarios rápidos de prueba:</span>
+                  <span className="text-[11px] text-carbon-400 block mb-2">Escenarios rápidos de prueba:</span>
                   <div className="flex flex-wrap gap-1.5">
                     {QUICK_SCENARIOS.map((sc, idx) => (
                       <button
@@ -436,7 +447,7 @@ export default function App() {
                           setScenarioInput(sc.prompt);
                           void generarRecomendacion(sc.prompt);
                         }}
-                        className="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition-colors text-left cursor-pointer"
+                        className="text-[11px] px-2.5 py-1.5 rounded-lg bg-carbon-800/90 hover:bg-carbon-800 text-carbon-300 border border-carbon-700/80 transition-colors text-left cursor-pointer"
                       >
                         {sc.label}
                       </button>
@@ -449,13 +460,13 @@ export default function App() {
                   value={scenarioInput}
                   onChange={(e) => setScenarioInput(e.target.value)}
                   placeholder="Ej: Tengo un servidor Linux con 16GB RAM y quiero monitorear logs SSH durante la noche..."
-                  className="w-full rounded-xl bg-slate-950 border border-slate-800 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 p-3.5 text-sm text-slate-100 placeholder-slate-500 outline-none resize-none leading-relaxed"
+                  className="w-full rounded-xl bg-carbon-950 border border-carbon-800 focus:border-matrix-500 focus:ring-1 focus:ring-matrix-500 p-3.5 text-sm text-carbon-100 placeholder-carbon-500 outline-none resize-none leading-relaxed"
                 />
 
                 <button
                   onClick={() => void generarRecomendacion(scenarioInput)}
                   disabled={isAnalyzing || !scenarioInput.trim()}
-                  className="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition-all cursor-pointer disabled:opacity-60"
+                  className="mt-4 w-full py-3 px-4 rounded-xl bg-gradient-to-r from-matrix-500 to-emerald-500 hover:from-matrix-400 hover:to-emerald-400 text-carbon-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-matrix-500/20 transition-all cursor-pointer disabled:opacity-60"
                 >
                   {isAnalyzing ? (
                     <>
@@ -472,14 +483,14 @@ export default function App() {
                 {advisorError && <p role="alert" className="mt-3 text-sm text-red-300">{advisorError}</p>}
               </div>
 
-              <div className="rounded-2xl bg-slate-900/40 border border-slate-800/80 p-4 text-xs text-slate-400 space-y-2">
-                <div className="font-semibold text-slate-200 flex items-center gap-2">
+              <div className="rounded-2xl bg-carbon-900/40 border border-carbon-800/80 p-4 text-xs text-carbon-400 space-y-2">
+                <div className="font-semibold text-carbon-200 flex items-center gap-2">
                   <Activity className="w-4 h-4 text-emerald-400" />
                   ¿Por qué usar un Router en Cascada?
                 </div>
                 <p className="leading-relaxed">
                   Un modelo grande (70B) analizando logs cada segundo satura tu GPU o consume tu cuota en
-                  horas. <span className="text-cyan-300">CyberRouter AI</span> pone un modelo pequeño (8B) de
+                  horas. <span className="text-matrix-300">CyberRouter AI</span> pone un modelo pequeño (8B) de
                   guardia permanente y solo despierta al modelo complejo cuando aparece una intrusión real.
                 </p>
               </div>
@@ -488,8 +499,8 @@ export default function App() {
             {/* Columna Derecha */}
             <div className="lg:col-span-7">
               {recommendation && (
-                <div className="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 shadow-2xl space-y-5">
-                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-800 pb-4">
+                <div className="rounded-2xl bg-carbon-900/80 border border-carbon-800 p-5 sm:p-6 shadow-2xl space-y-5">
+                  <div className="flex flex-wrap items-start justify-between gap-3 border-b border-carbon-800 pb-4">
                     <div>
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 mb-2">
                         <CheckCircle2 className="w-3.5 h-3.5" />
@@ -497,23 +508,23 @@ export default function App() {
                       </span>
                       <h3 className="text-xl font-bold text-white">{recommendation.title}</h3>
                     </div>
-                    <div className="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs font-mono text-cyan-300">
+                    <div className="px-3 py-1.5 rounded-lg bg-carbon-950 border border-carbon-800 text-xs font-mono text-matrix-300">
                       {recommendation.estimatedCostSavings}
                     </div>
                   </div>
 
                   {/* Tarjetas Duales */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-xl bg-slate-950/90 border border-cyan-500/40 p-4 relative overflow-hidden">
-                      <div className="text-[11px] font-mono uppercase text-cyan-400 mb-1 flex items-center justify-between">
+                    <div className="rounded-xl bg-carbon-950/90 border border-matrix-500/40 p-4 relative overflow-hidden">
+                      <div className="text-[11px] font-mono uppercase text-matrix-400 mb-1 flex items-center justify-between">
                         <span>1. Sensor Continuo (24/7)</span>
-                        <span className="px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300">{recommendation.primaryModel.params}</span>
+                        <span className="px-2 py-0.5 rounded bg-matrix-500/10 text-matrix-300">{recommendation.primaryModel.params}</span>
                       </div>
                       <div className="text-base font-bold text-white mb-1">{recommendation.primaryModel.name}</div>
-                      <div className="text-[11px] font-mono text-slate-400 mb-3">{recommendation.primaryModel.nimId}</div>
-                      <div className="space-y-1.5 text-xs text-slate-300">
+                      <div className="text-[11px] font-mono text-carbon-400 mb-3">{recommendation.primaryModel.nimId}</div>
+                      <div className="space-y-1.5 text-xs text-carbon-300">
                         <div className="flex items-center gap-2">
-                          <HardDrive className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                          <HardDrive className="w-3.5 h-3.5 text-matrix-400 shrink-0" />
                           <span>{recommendation.primaryModel.vramLocal}</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -523,16 +534,16 @@ export default function App() {
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-slate-950/90 border border-purple-500/40 p-4 relative overflow-hidden">
-                      <div className="text-[11px] font-mono uppercase text-purple-400 mb-1 flex items-center justify-between">
+                    <div className="rounded-xl bg-carbon-950/90 border border-matrix-500/40 p-4 relative overflow-hidden">
+                      <div className="text-[11px] font-mono uppercase text-matrix-400 mb-1 flex items-center justify-between">
                         <span>2. Escalamiento (Solo Alerta)</span>
-                        <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-300">{recommendation.escalationModel.params}</span>
+                        <span className="px-2 py-0.5 rounded bg-matrix-500/10 text-matrix-300">{recommendation.escalationModel.params}</span>
                       </div>
                       <div className="text-base font-bold text-white mb-1">{recommendation.escalationModel.name}</div>
-                      <div className="text-[11px] font-mono text-slate-400 mb-3">{recommendation.escalationModel.nimId}</div>
-                      <div className="space-y-1.5 text-xs text-slate-300">
+                      <div className="text-[11px] font-mono text-carbon-400 mb-3">{recommendation.escalationModel.nimId}</div>
+                      <div className="space-y-1.5 text-xs text-carbon-300">
                         <div className="flex items-center gap-2">
-                          <Server className="w-3.5 h-3.5 text-purple-400 shrink-0" />
+                          <Server className="w-3.5 h-3.5 text-matrix-400 shrink-0" />
                           <span>{recommendation.escalationModel.nimMode}</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -544,11 +555,11 @@ export default function App() {
                   </div>
 
                   {/* Justificación */}
-                  <div className="rounded-xl bg-slate-950/60 border border-slate-800/90 p-4">
-                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-300 mb-3">
+                  <div className="rounded-xl bg-carbon-950/60 border border-carbon-800/90 p-4">
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-carbon-300 mb-3">
                       Justificación Técnica de Ingeniería SOC
                     </h4>
-                    <ul className="space-y-2.5 text-sm text-slate-300">
+                    <ul className="space-y-2.5 text-sm text-carbon-300">
                       {recommendation.reasoning.map((item, i) => (
                         <li key={i} className="flex items-start gap-2.5 leading-relaxed">
                           <ChevronRight className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
@@ -562,7 +573,7 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
                     <button
                       onClick={() => setActiveTab('terminal')}
-                      className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
+                      className="flex-1 py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-carbon-950 font-semibold text-sm flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
                     >
                       <TerminalIcon className="w-4 h-4" />
                       Cargar en Terminal y Generar Script
@@ -571,7 +582,7 @@ export default function App() {
 
                     <button
                       onClick={() => setActiveTab('catalog')}
-                      className="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm flex items-center justify-center gap-2 border border-slate-700 transition-colors cursor-pointer"
+                      className="py-3 px-4 rounded-xl bg-carbon-800 hover:bg-carbon-700 text-carbon-200 font-medium text-sm flex items-center justify-center gap-2 border border-carbon-700 transition-colors cursor-pointer"
                     >
                       <Layers className="w-4 h-4" />
                       Comparar Todos los Modelos
@@ -586,12 +597,12 @@ export default function App() {
         {activeTab === 'catalog' && (
           <div className="space-y-6">
             {catalogError && <p role="alert" className="text-sm text-red-300">{catalogError}</p>}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-carbon-900/60 border border-carbon-800 rounded-2xl p-4 sm:p-5">
               <div>
                 <h2 className="text-lg font-bold text-white">
                   Catálogo de Modelos de Ciberseguridad (NVIDIA NIM y Local)
                 </h2>
-                <p className="text-xs text-slate-400 mt-1">
+                <p className="text-xs text-carbon-400 mt-1">
                   Ordenados de menor a mayor complejidad. Hacé clic en "Cómo levantar / Integrar" para obtener el código listo para tu proyecto.
                 </p>
               </div>
@@ -608,8 +619,8 @@ export default function App() {
                     onClick={() => setTierFilter(f.id as any)}
                     className={`px-3 py-2 rounded-xl text-xs font-medium border transition-all cursor-pointer ${
                       tierFilter === f.id
-                        ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-matrix-500/15 border-matrix-400 text-matrix-300'
+                        : 'bg-carbon-950 border-carbon-800 text-carbon-400 hover:text-carbon-200'
                     }`}
                   >
                     {f.label}
@@ -624,45 +635,45 @@ export default function App() {
                   model.tier === 'ultra-light'
                     ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
                     : model.tier === 'intermediate'
-                    ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30'
-                    : 'bg-purple-500/10 text-purple-300 border-purple-500/30';
+                    ? 'bg-matrix-500/10 text-matrix-300 border-matrix-500/30'
+                    : 'bg-matrix-500/10 text-matrix-300 border-matrix-500/30';
 
                 return (
                   <div
                     key={model.id}
-                    className="rounded-2xl bg-slate-900/75 border border-slate-800 hover:border-slate-700 p-5 flex flex-col justify-between transition-all shadow-lg"
+                    className="rounded-2xl bg-carbon-900/75 border border-carbon-800 hover:border-carbon-700 p-5 flex flex-col justify-between transition-all shadow-lg"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2 mb-3">
                         <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono border ${badgeColor}`}>
                           {model.tierLabel}
                         </span>
-                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-slate-950 text-slate-300 border border-slate-800">
+                        <span className="text-xs font-mono font-bold px-2 py-0.5 rounded bg-carbon-950 text-carbon-300 border border-carbon-800">
                           {model.params}
                         </span>
                       </div>
 
                       <h3 className="text-lg font-bold text-white">{model.name}</h3>
-                      <div className="text-[11px] font-mono text-cyan-400/90 mb-3 truncate">{model.nimId}</div>
+                      <div className="text-[11px] font-mono text-matrix-400/90 mb-3 truncate">{model.nimId}</div>
 
-                      <div className="px-3 py-2 rounded-lg bg-slate-950/90 border border-slate-800/90 text-xs font-medium text-emerald-300 mb-3">
+                      <div className="px-3 py-2 rounded-lg bg-carbon-950/90 border border-carbon-800/90 text-xs font-medium text-emerald-300 mb-3">
                         Rol SOC: {model.socRole}
                       </div>
 
-                      <p className="text-xs text-slate-300 leading-relaxed mb-4">{model.description}</p>
+                      <p className="text-xs text-carbon-300 leading-relaxed mb-4">{model.description}</p>
 
-                      <div className="space-y-2 text-xs text-slate-400 border-t border-slate-800/80 pt-3 mb-4">
+                      <div className="space-y-2 text-xs text-carbon-400 border-t border-carbon-800/80 pt-3 mb-4">
                         <div className="flex justify-between gap-2">
-                          <span className="text-slate-500">Hardware Local:</span>
-                          <span className="text-slate-200 text-right">{model.vramLocal}</span>
+                          <span className="text-carbon-500">Hardware Local:</span>
+                          <span className="text-carbon-200 text-right">{model.vramLocal}</span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-slate-500">Modo NIM:</span>
-                          <span className="text-slate-200 text-right">{model.nimMode}</span>
+                          <span className="text-carbon-500">Modo NIM:</span>
+                          <span className="text-carbon-200 text-right">{model.nimMode}</span>
                         </div>
                         <div className="flex justify-between gap-2">
-                          <span className="text-slate-500">Latencia Est.:</span>
-                          <span className="text-cyan-300 font-mono">{model.latency}</span>
+                          <span className="text-carbon-500">Latencia Est.:</span>
+                          <span className="text-matrix-300 font-mono">{model.latency}</span>
                         </div>
                       </div>
                     </div>
@@ -678,13 +689,13 @@ export default function App() {
         {activeTab === 'terminal' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Terminal */}
-            <div className="lg:col-span-7 min-w-0 flex flex-col rounded-2xl bg-[#0b0f17] border border-slate-800 overflow-hidden shadow-2xl min-h-[420px] sm:min-h-[520px]">
-              <div className="px-4 py-3 bg-slate-900 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+            <div className="lg:col-span-7 min-w-0 flex flex-col rounded-2xl bg-carbon-950 border border-carbon-800 overflow-hidden shadow-2xl min-h-[420px] sm:min-h-[520px]">
+              <div className="px-4 py-3 bg-carbon-900 border-b border-carbon-800 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="w-3 h-3 rounded-full bg-rose-500/80"></span>
                   <span className="w-3 h-3 rounded-full bg-amber-500/80"></span>
                   <span className="w-3 h-3 rounded-full bg-emerald-500/80"></span>
-                  <span className="ml-2 text-xs font-mono text-slate-300">
+                  <span className="ml-2 text-xs font-mono text-carbon-300">
                     cyberrouter@soc-sentinel:~ (zsh / nim-proxy)
                   </span>
                 </div>
@@ -699,13 +710,13 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="px-3 py-2 bg-slate-900/50 border-b border-slate-800/80 flex flex-wrap items-center gap-1.5">
-                <span className="text-[11px] font-mono text-slate-500 mr-1">Atajos:</span>
+              <div className="px-3 py-2 bg-carbon-900/50 border-b border-carbon-800/80 flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-mono text-carbon-500 mr-1">Atajos:</span>
                 {['status', 'models', 'test-nim', 'deploy-monitor', 'help'].map((cmd) => (
                   <button
                     key={cmd}
                     onClick={() => setTerminalInput(cmd)}
-                    className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-mono text-cyan-300 border border-slate-700/70 cursor-pointer"
+                    className="px-2 py-0.5 rounded bg-carbon-800 hover:bg-carbon-700 text-[11px] font-mono text-matrix-300 border border-carbon-700/70 cursor-pointer"
                   >
                     {cmd}
                   </button>
@@ -724,12 +735,12 @@ export default function App() {
                       : line.type === 'alert'
                       ? 'text-rose-400 font-semibold'
                       : line.type === 'ai'
-                      ? 'text-cyan-300'
-                      : 'text-slate-300';
+                      ? 'text-matrix-300'
+                      : 'text-carbon-300';
 
                   return (
                     <div key={line.id} className="leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
-                      <span className="text-slate-600 mr-2">[{line.timestamp}]</span>
+                      <span className="text-carbon-600 mr-2">[{line.timestamp}]</span>
                       {line.type === 'cmd' && <span className="text-emerald-400 mr-1.5">$</span>}
                       <span className={colorClass}>{line.text}</span>
                     </div>
@@ -738,7 +749,7 @@ export default function App() {
                 <div ref={terminalEndRef} />
               </div>
 
-              <form onSubmit={handleTerminalCommand} className="p-3 bg-slate-900/90 border-t border-slate-800 flex items-center gap-2">
+              <form onSubmit={handleTerminalCommand} className="p-3 bg-carbon-900/90 border-t border-carbon-800 flex items-center gap-2">
                 <span className="text-emerald-400 font-mono text-xs font-bold">$</span>
                 <input
                   type="text"
@@ -746,19 +757,19 @@ export default function App() {
                   onChange={(e) => setTerminalInput(e.target.value)}
                   placeholder='Escribí un comando (ej: "deploy-monitor" o "ask que modelo uso para logs")...'
                   aria-label="Comando de la terminal"
-                  className="min-w-0 flex-1 bg-transparent text-base sm:text-xs font-mono text-white placeholder-slate-500 outline-none"
+                  className="min-w-0 flex-1 bg-transparent text-base sm:text-xs font-mono text-white placeholder-carbon-500 outline-none"
                 />
-                <button type="submit" className="px-3 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition-colors cursor-pointer">
+                <button type="submit" className="px-3 py-1.5 rounded-lg bg-matrix-500 hover:bg-matrix-400 text-carbon-950 font-semibold text-xs transition-colors cursor-pointer">
                   Ejecutar
                 </button>
               </form>
             </div>
 
             {/* Panel Lateral: Scripts */}
-            <div className="lg:col-span-5 min-w-0 flex flex-col rounded-2xl bg-slate-900/75 border border-slate-800 p-4 sm:p-5 shadow-xl">
+            <div className="lg:col-span-5 min-w-0 flex flex-col rounded-2xl bg-carbon-900/75 border border-carbon-800 p-4 sm:p-5 shadow-xl">
               <div className="flex items-center justify-between gap-2 mb-3">
                 <div className="flex items-center gap-2">
-                  <FileCode2 className="w-4 h-4 text-cyan-400" />
+                  <FileCode2 className="w-4 h-4 text-matrix-400" />
                   <h3 className="text-sm font-bold text-white">Scripts Listos para Producción</h3>
                 </div>
               </div>
@@ -770,8 +781,8 @@ export default function App() {
                     onClick={() => setSelectedScriptKey(key)}
                     className={`px-2.5 py-1.5 rounded-lg text-[11px] font-mono border transition-colors cursor-pointer ${
                       selectedScriptKey === key
-                        ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-matrix-500/15 border-matrix-400 text-matrix-300'
+                        : 'bg-carbon-950 border-carbon-800 text-carbon-400 hover:text-carbon-200'
                     }`}
                   >
                     {key}
@@ -780,24 +791,24 @@ export default function App() {
               </div>
 
               <div className="mb-3">
-                <div className="text-xs font-semibold text-slate-200">
+                <div className="text-xs font-semibold text-carbon-200">
                   {selectedScriptKey === 'monitor_ssh' && 'monitor_nocturno_ssh.py'}
                   {selectedScriptKey === 'docker_nim' && 'docker-compose-nim.yml'}
                   {selectedScriptKey === 'telegram_alert' && 'regla_alerta_telegram.py'}
                 </div>
-                <p className="text-[11px] text-slate-400 mt-0.5 leading-relaxed">
+                <p className="text-[11px] text-carbon-400 mt-0.5 leading-relaxed">
                   {selectedScriptKey === 'monitor_ssh' && 'Vigila /var/log/auth.log en tiempo real usando Llama 3.1 8B para triaje rápido y escala automáticamente a Llama 3.3 70B si detecta intrusión.'}
                   {selectedScriptKey === 'docker_nim' && 'Levanta CyberRouter AI en tu servidor Linux (16GB RAM / RTX 3060) conectando modelos locales con la nube de NVIDIA NIM.'}
                   {selectedScriptKey === 'telegram_alert' && 'Envía un resumen ejecutivo generado por IA a tu teléfono solo cuando ocurre un evento crítico durante la madrugada.'}
                 </p>
               </div>
 
-              <div className="relative flex-1 rounded-xl bg-slate-950 border border-slate-800 overflow-hidden flex flex-col">
-                <div className="px-3 py-2 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
-                  <span className="text-[11px] font-mono text-slate-400">{selectedScriptKey}.py</span>
+              <div className="relative flex-1 rounded-xl bg-carbon-950 border border-carbon-800 overflow-hidden flex flex-col">
+                <div className="px-3 py-2 bg-carbon-900/90 border-b border-carbon-800 flex items-center justify-between">
+                  <span className="text-[11px] font-mono text-carbon-400">{selectedScriptKey}.py</span>
                   <button
                     onClick={() => handleCopy('// script content', selectedScriptKey)}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-carbon-800 hover:bg-carbon-700 text-xs text-carbon-200 cursor-pointer"
                   >
                     {copiedId === selectedScriptKey ? (
                       <>
@@ -813,7 +824,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <pre className="p-3.5 text-[11px] font-mono text-slate-300 overflow-auto max-h-[300px] leading-relaxed">
+                <pre className="p-3.5 text-[11px] font-mono text-carbon-300 overflow-auto max-h-[300px] leading-relaxed">
                   <code>{selectedScriptKey === 'monitor_ssh' ? '# cyberrouter-daemon monitor nocturno...\n# (código completo en /daemons/monitor_nocturno_ssh.py del backend)' : selectedScriptKey === 'docker_nim' ? '# docker-compose-nim.yml...' : '# telegram alert webhook...'}</code>
                 </pre>
               </div>
@@ -823,10 +834,10 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-800/90 bg-slate-950/60 py-4">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="border-t border-carbon-800/90 bg-carbon-950/60 py-4">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-carbon-500">
           <div className="flex items-center gap-2">
-            <Shield className="w-3.5 h-3.5 text-cyan-400" />
+            <Shield className="w-3.5 h-3.5 text-matrix-400" />
             <span>CyberRouter AI — Self-hosted SOC Intelligence Gateway</span>
           </div>
           <div className="font-mono text-[11px] text-center sm:text-right">

@@ -23,8 +23,8 @@ type Board = { incidents: Incident[]; sources: Source[]; models: string[]; poll_
 type Gateway = <T>(path: string, body?: object, signal?: AbortSignal) => Promise<T>;
 
 const endpoint = '/v1/cyberrouter/help-us';
-const inputStyle = 'min-w-0 rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-slate-100';
-const actionStyle = 'rounded-lg border border-cyan-700 px-3 py-2 text-sm text-cyan-200 hover:bg-cyan-950 disabled:opacity-50';
+const inputStyle = 'min-w-0 rounded-lg border border-carbon-700 bg-carbon-950 p-2 text-sm text-carbon-100';
+const actionStyle = 'rounded-lg border border-matrix-700 px-3 py-2 text-sm text-matrix-200 hover:bg-matrix-950 disabled:opacity-50';
 
 function IncidentDetail({ incident, models, request, onDecision }: {
   incident: Incident; models: string[]; request: Gateway; onDecision: (decision: Decision) => void;
@@ -92,15 +92,15 @@ function IncidentDetail({ incident, models, request, onDecision }: {
   }
 
   return (
-    <article className="min-w-0 space-y-5 rounded-xl border border-slate-800 bg-slate-950 p-4 [overflow-wrap:anywhere]">
+    <article className="min-w-0 space-y-5 rounded-xl border border-carbon-800 bg-carbon-950 p-4 [overflow-wrap:anywhere]">
       <div>
         <h3 className="font-semibold text-white">Incidente #{incident.id} · {incident.source} · {incident.severity}</h3>
-        <p className="mt-2 whitespace-pre-wrap text-sm text-slate-200">{incident.message}</p>
-        <p className="mt-1 text-xs text-slate-400">Detectado: {new Date(incident.collected_at).toLocaleString()}</p>
+        <p className="mt-2 whitespace-pre-wrap text-sm text-carbon-200">{incident.message}</p>
+        <p className="mt-1 text-xs text-carbon-400">Detectado: {new Date(incident.collected_at).toLocaleString()}</p>
       </div>
       {precedents.length > 0 && <div>
         <h4 className="text-sm font-semibold text-white">Antecedentes de la misma fuente y regla</h4>
-        <ul className="mt-1 space-y-1 text-sm text-slate-300">
+        <ul className="mt-1 space-y-1 text-sm text-carbon-300">
           {precedents.map((item) => <li key={item.id}>#{item.id} · {item.status} · {item.note}</li>)}
         </ul>
       </div>}
@@ -120,14 +120,14 @@ function IncidentDetail({ incident, models, request, onDecision }: {
         <button type="button" className={actionStyle} onClick={runAnalysis} disabled={!!pending || !model || !excerpt.trim()}>
           {pending === 'analysis' ? 'Analizando con NVIDIA…' : 'Enviar extracto a NVIDIA'}
         </button>
-        {analysis && <div className="space-y-1 rounded-lg border border-slate-800 p-3 text-sm text-slate-200">
-          <p className="font-semibold capitalize text-cyan-300">{analysis.agent} · {analysis.model}</p>
+        {analysis && <div className="space-y-1 rounded-lg border border-carbon-800 p-3 text-sm text-carbon-200">
+          <p className="font-semibold capitalize text-matrix-300">{analysis.agent} · {analysis.model}</p>
           <p className="whitespace-pre-wrap">{analysis.analysis}</p>
         </div>}
       </div>
-      <div className="space-y-2 border-t border-slate-800 pt-4">
+      <div className="space-y-2 border-t border-carbon-800 pt-4">
         <h4 className="text-sm font-semibold text-white">Chequeos del incidente</h4>
-        <p className="text-sm text-slate-400">La lectura se ejecuta en el equipo donde corre CyberRouter.</p>
+        <p className="text-sm text-carbon-400">La lectura se ejecuta en el equipo donde corre CyberRouter.</p>
         <div className="flex flex-wrap gap-2">
           <select aria-label="Lectura local" value={reader} disabled={!!pending} onChange={(event) => setReader(event.target.value as CheckReader)} className={inputStyle}>
             {Object.entries(checkLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -136,16 +136,16 @@ function IncidentDetail({ incident, models, request, onDecision }: {
             {pending === 'check' ? 'Leyendo equipo local…' : 'Autorizar lectura local'}
           </button>
         </div>
-        {reader === 'local_investigation' && <p className="text-sm text-slate-400">
+        {reader === 'local_investigation' && <p className="text-sm text-carbon-400">
           Lee el estado del sistema, las escuchas TCP y los eventos recientes en paralelo.
         </p>}
         {checks?.map((report) => (
           <div key={report.task_id} className="space-y-1">
-            {report.observations.length > 1 && <h5 className="text-sm text-slate-300">
+            {report.observations.length > 1 && <h5 className="text-sm text-carbon-300">
               Playbook de investigación local · {new Date(report.completed_at).toLocaleString()}
             </h5>}
             {report.observations.map((observation) => (
-              <details key={observation.agent} className="rounded-lg border border-slate-800 p-2 text-sm text-slate-200">
+              <details key={observation.agent} className="rounded-lg border border-carbon-800 p-2 text-sm text-carbon-200">
                 <summary className="cursor-pointer">
                   {checkLabels[observation.agent]} · {report.host} · {observationLabels[observation.state]}
                   {' · '}{new Date(observation.observed_at ?? report.completed_at).toLocaleString()}
@@ -158,7 +158,7 @@ function IncidentDetail({ incident, models, request, onDecision }: {
           </div>
         ))}
       </div>
-      <div className="space-y-2 border-t border-slate-800 pt-4">
+      <div className="space-y-2 border-t border-carbon-800 pt-4">
         <h4 className="text-sm font-semibold text-white">Decisión del operador</h4>
         {incident.decision && <p role="status" className="text-sm text-emerald-300">Guardada · {incident.decision.status}</p>}
         <select aria-label="Resultado" value={status} onChange={(event) => setStatus(event.target.value)} className={inputStyle}>
@@ -202,7 +202,7 @@ export default function HelpUs({ request }: { request: Gateway }) {
     <section className="space-y-4" aria-labelledby="help-us-title">
       <div>
         <h2 id="help-us-title" className="text-2xl font-semibold text-white">Help Us</h2>
-        <p className="text-sm text-slate-300">La IA ayuda, pero el humano decide.</p>
+        <p className="text-sm text-carbon-300">La IA ayuda, pero el humano decide.</p>
       </div>
       <HostConsole models={board?.models ?? []} inspect={(question, model) => request(`${endpoint}/task`, {
         question, model: model || null, consent: !!model,
@@ -210,33 +210,33 @@ export default function HelpUs({ request }: { request: Gateway }) {
       {error && <p role="alert" className="text-sm text-amber-300">{error}{board && ' Se muestran los últimos datos recibidos.'}</p>}
       {!board && !error && <p role="status">Cargando incidentes…</p>}
       {board && <>
-        <p className="text-sm text-slate-400">{board.poll_seconds ? `Sondeo configurado cada ${board.poll_seconds} s` : 'Recolección automática desactivada'} · Vista actualizada cada 3 s</p>
+        <p className="text-sm text-carbon-400">{board.poll_seconds ? `Sondeo configurado cada ${board.poll_seconds} s` : 'Recolección automática desactivada'} · Vista actualizada cada 3 s</p>
         <ul aria-label="Estado de las fuentes" className="grid gap-2 sm:grid-cols-3">
           {board.sources.map((source) => {
             const age = source.last_success_at ? (Date.now() - Date.parse(source.last_success_at)) / 1000 : null;
             const delayed = age !== null && board.poll_seconds > 0 && age > board.poll_seconds * 2 + 3;
-            return <li key={source.name} className="rounded-lg border border-slate-800 p-3 text-sm">
+            return <li key={source.name} className="rounded-lg border border-carbon-800 p-3 text-sm">
               <strong className="capitalize text-white">{source.name}</strong>
-              <p className={source.error || delayed ? 'text-amber-300' : 'text-slate-300'}>
+              <p className={source.error || delayed ? 'text-amber-300' : 'text-carbon-300'}>
                 {source.error ? `Error de lectura (${source.error})` : age === null ? 'Sin lecturas' : delayed ? 'Fuente atrasada' : 'Lectura disponible'}
               </p>
-              {source.last_success_at && <p className="text-xs text-slate-400">Última lectura correcta: {new Date(source.last_success_at).toLocaleString()}</p>}
+              {source.last_success_at && <p className="text-xs text-carbon-400">Última lectura correcta: {new Date(source.last_success_at).toLocaleString()}</p>}
             </li>;
           })}
         </ul>
         {incident ? <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
           <ul aria-label="Incidentes recientes" className="max-h-[65vh] space-y-2 overflow-auto">
             {board.incidents.map((item) => <li key={item.id}>
-              <button type="button" aria-pressed={item.id === incident.id} onClick={() => setSelected(item.id)} className={`w-full rounded-lg border p-3 text-left ${item.id === incident.id ? 'border-cyan-600 bg-cyan-950/40' : 'border-slate-800 bg-slate-950'}`}>
-                <span className="block text-xs text-cyan-300">#{item.id} · {item.source} · {item.severity} · {item.decision?.status ?? 'pendiente'}</span>
-                <span className="mt-1 line-clamp-2 block text-sm text-slate-200 [overflow-wrap:anywhere]">{item.message}</span>
+              <button type="button" aria-pressed={item.id === incident.id} onClick={() => setSelected(item.id)} className={`w-full rounded-lg border p-3 text-left ${item.id === incident.id ? 'border-matrix-600 bg-matrix-950/40' : 'border-carbon-800 bg-carbon-950'}`}>
+                <span className="block text-xs text-matrix-300">#{item.id} · {item.source} · {item.severity} · {item.decision?.status ?? 'pendiente'}</span>
+                <span className="mt-1 line-clamp-2 block text-sm text-carbon-200 [overflow-wrap:anywhere]">{item.message}</span>
               </button>
             </li>)}
           </ul>
           <IncidentDetail key={incident.id} incident={incident} models={board.models} request={request} onDecision={(decision) => {
             setBoard((current) => current && ({ ...current, incidents: current.incidents.map((item) => item.id === incident.id ? { ...item, decision } : item) }));
           }} />
-        </div> : <p className="rounded-lg border border-slate-800 p-4 text-sm text-slate-300">Todavía no hay incidentes de alerta, críticos o marcados para escalamiento.</p>}
+        </div> : <p className="rounded-lg border border-carbon-800 p-4 text-sm text-carbon-300">Todavía no hay incidentes de alerta, críticos o marcados para escalamiento.</p>}
       </>}
     </section>
   );
