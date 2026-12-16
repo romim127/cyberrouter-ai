@@ -197,6 +197,27 @@ curl http://127.0.0.1:8080/v1/cyberrouter/events?limit=20
 
 ## Help Us
 
+<div align="center">
+
+**Human-Centered SOC Assistance**
+
+---
+
+**No analyst should face uncertainty alone.**
+
+Ningún analista debería enfrentar la incertidumbre en soledad.
+
+---
+
+**AI assists. Human verifies. Human decides.**
+
+**∞**
+
+NEXTGENAI LABS · CYBERROUTER AI
+
+</div>
+
+
 **La IA ayuda, pero el humano decide.** Help Us es una pestaña independiente
 que muestra eventos SIEM de severidad alerta o crítica y decisiones que sugieren
 escalamiento. Configurá las fuentes y `CYBERROUTER_SIEM_POLL_SECONDS` para detectar
